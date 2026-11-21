@@ -296,7 +296,7 @@ export default function ReportViewer({ params }: { params: Promise<{ id: string 
 
   if (error || !report) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#080d1a] p-6 text-slate-100">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#111827] p-6 text-slate-100">
         <div className="max-w-md w-full text-center">
           <AlertCircle className="w-14 h-14 text-rose-500 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-slate-800">No se pudo cargar el reporte</h2>
@@ -442,7 +442,7 @@ export default function ReportViewer({ params }: { params: Promise<{ id: string 
           {viewMode === 'table' ? (
             /* Screenshot-fidelity Table */
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-slate-800 text-xs min-w-[1000px] text-slate-900 leading-normal">
+              <table className="w-full border-collapse border border-[#374151] text-xs min-w-[1000px] text-slate-900 leading-normal">
                 <thead>
                   <tr className="bg-white">
                     <th className="border border-slate-850 py-3.5 px-2.5 text-center font-bold w-12">Item</th>
@@ -565,7 +565,7 @@ export default function ReportViewer({ params }: { params: Promise<{ id: string 
           ) : (
             /* Premium Trello-style Kanban Board */
             <div className="w-full">
-              <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-2xl relative overflow-hidden kanban-print-grid">
+              <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-3xl p-6 sm:p-8 border border-[#374151] shadow-2xl relative overflow-hidden kanban-print-grid">
                 {/* Background Grid Pattern */}
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] opacity-20 pointer-events-none" />
                 
@@ -573,7 +573,7 @@ export default function ReportViewer({ params }: { params: Promise<{ id: string 
                   {columns.map((col) => (
                     <div 
                       key={col.key} 
-                      className="bg-slate-900/65 backdrop-blur-md border border-white/5 rounded-2xl p-4 flex flex-col max-h-[720px] min-h-[450px] kanban-print-col"
+                      className="bg-[#1F2937]/65 backdrop-blur-md border border-white/5 rounded-2xl p-4 flex flex-col max-h-[720px] min-h-[450px] kanban-print-col"
                     >
                       {/* Column Header */}
                       <div className="flex items-center justify-between pb-1 border-b border-white/5">
@@ -619,12 +619,12 @@ export default function ReportViewer({ params }: { params: Promise<{ id: string 
                                   {task.machineName}
                                 </span>
                                 {task.falla && (
-                                  <span className="text-[8.5px] font-medium text-slate-400 bg-slate-900/50 border border-white/5 py-0.5 px-2 rounded-md shrink-0 kanban-print-badge">
+                                  <span className="text-[8.5px] font-medium text-slate-400 bg-[#1F2937]/50 border border-white/5 py-0.5 px-2 rounded-md shrink-0 kanban-print-badge">
                                     Falla: {task.falla}
                                   </span>
                                 )}
                                 {task.repuestos && task.repuestos !== '-' && (
-                                  <span className="text-[8.5px] font-medium text-slate-400 bg-slate-900/50 border border-white/5 py-0.5 px-2 rounded-md shrink-0 kanban-print-badge">
+                                  <span className="text-[8.5px] font-medium text-slate-400 bg-[#1F2937]/50 border border-white/5 py-0.5 px-2 rounded-md shrink-0 kanban-print-badge">
                                     Insumo: {task.repuestos} {task.cantidad !== '-' ? `(x${task.cantidad})` : ''}
                                   </span>
                                 )}

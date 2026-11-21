@@ -888,7 +888,7 @@ export default function LicensesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080d1a] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#111827] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
       {/* Modern ERP TopNavbar */}
       <MtoTopNavbar
         user={user}
@@ -913,7 +913,7 @@ export default function LicensesPage() {
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 min-w-0 bg-[#111827] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
 
       
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -936,7 +936,7 @@ export default function LicensesPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6">
-          <div className="bg-[#0c1322] rounded-2xl border border-[#1e293b] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Licencias</p>
               <p className="text-2xl sm:text-3xl font-black text-white mt-1">{totalLic} <span className="text-xs font-normal text-slate-400">registros</span></p>
@@ -946,7 +946,7 @@ export default function LicensesPage() {
               <FileCheck className="w-6 h-6" />
             </div>
           </div>
-          <div className="bg-[#0c1322] rounded-2xl border border-[#1e293b] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Licencias Vencidas</p>
               <p className={`text-2xl sm:text-3xl font-black mt-1 ${expiredLic > 0 ? 'text-rose-400' : 'text-white'}`}>{expiredLic} <span className="text-xs font-normal text-slate-400">críticas</span></p>
@@ -956,7 +956,7 @@ export default function LicensesPage() {
               <AlertTriangle className="w-6 h-6" />
             </div>
           </div>
-          <div className="bg-[#0c1322] rounded-2xl border border-[#1e293b] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pendientes por vencer</p>
               <p className="text-2xl sm:text-3xl font-black text-white mt-1">{pendingLic} <span className="text-xs font-normal text-slate-400">próximos</span></p>
@@ -975,7 +975,7 @@ export default function LicensesPage() {
               const isActive = currentSection === section;
 
               // inactive styles per section
-              const inactiveStyle = 'bg-[#121c33] border-slate-700/60 text-slate-400 hover:text-white hover:bg-[#182544]';
+              const inactiveStyle = 'bg-[#1F2937] border-slate-700/60 text-slate-400 hover:text-white hover:bg-[#263346]';
 
               // active styles per section
               const activeStyle = section === 'EQUIPOS'
@@ -1016,15 +1016,15 @@ export default function LicensesPage() {
             placeholder="Buscar licencia por nombre, entidad o código..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#121c33] hover:bg-[#182544] border border-slate-700/80 rounded-2xl py-2.5 pl-10 pr-4 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 text-xs sm:text-sm font-semibold transition-all shadow-md"
+            className="w-full bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 rounded-2xl py-2.5 pl-10 pr-4 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 text-xs sm:text-sm font-semibold transition-all shadow-md"
           />
         </div>
 
-        <div className="bg-[#0b0f19] rounded-2xl border border-[#1e293b] overflow-hidden shadow-xl w-full max-w-none">
+        <div className="bg-[#111827] rounded-2xl border border-[#374151] overflow-hidden shadow-xl w-full max-w-none">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] text-left border-collapse text-sm">
-              <thead className="bg-[#0f172a] text-white shadow-sm">
-                <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b border-slate-800">
+              <thead className="bg-[#1F2937] text-white shadow-sm">
+                <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b border-[#374151]">
                   <th className="p-4 text-center border-r border-white/5">N°</th>
                   <th className="p-4 border-r border-white/5">NOMBRE/MAQUINA</th>
                   <th className="p-4 text-center border-r border-white/5">SEDE</th>
@@ -1049,7 +1049,7 @@ export default function LicensesPage() {
                   displayRows.map((row, index) => {
                     if (!row.license) {
                       return (
-                        <tr key={`placeholder-${row.machineName}`} className="hover:bg-[#121c33]/40 transition-colors">
+                        <tr key={`placeholder-${row.machineName}`} className="hover:bg-[#1F2937]/40 transition-colors">
                           <td className="p-4 text-left align-top font-mono text-slate-400 text-xs">{index + 1}</td>
                           <td className="p-4 text-left align-top font-semibold text-slate-100 text-xs">{row.machineName}</td>
                           <td className="p-4 text-center align-top text-xs">
@@ -1071,7 +1071,7 @@ export default function LicensesPage() {
                             <button
                               type="button"
                               onClick={() => openDetailsModalForMachine(row.machineName)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#121c33] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#182544] hover:text-cyan-300 transition cursor-pointer shadow-xs"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#1F2937] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#263346] hover:text-cyan-300 transition cursor-pointer shadow-xs"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               Ver
@@ -1086,7 +1086,7 @@ export default function LicensesPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleUploadForPlaceholder(row.machineName, docType)}
-                                      className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#121c33] hover:bg-[#182544] border border-slate-700/80 transition cursor-pointer shadow-xs"
+                                      className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer shadow-xs"
                                     >
                                       Subir
                                     </button>
@@ -1119,7 +1119,7 @@ export default function LicensesPage() {
 
                     const lic = row.license;
                     return (
-                      <tr key={lic.id} className="hover:bg-[#121c33]/40 transition-colors">
+                      <tr key={lic.id} className="hover:bg-[#1F2937]/40 transition-colors">
                         <td className="p-4 text-left align-top font-mono text-slate-400 text-xs">{index + 1}</td>
                         <td className="p-4 text-left align-top font-semibold text-slate-100 text-xs">{lic.name || '-'}</td>
                         <td className="p-4 text-center align-top text-xs">
@@ -1141,7 +1141,7 @@ export default function LicensesPage() {
                           <button
                             type="button"
                             onClick={() => openDetailsModalForMachine(lic.name, lic)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#121c33] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#182544] hover:text-cyan-300 transition cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#1F2937] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#263346] hover:text-cyan-300 transition cursor-pointer shadow-xs"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Ver
@@ -1175,7 +1175,7 @@ export default function LicensesPage() {
                                       <button
                                         type="button"
                                         onClick={() => openFilePreview(lic.id, name, docType)}
-                                        className="inline-flex items-center justify-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 font-medium bg-[#131d33] hover:bg-[#182544] px-2.5 py-1 rounded-xl border border-slate-700/80 transition shadow-xs"
+                                        className="inline-flex items-center justify-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 font-medium bg-[#1F2937] hover:bg-[#263346] px-2.5 py-1 rounded-xl border border-slate-700/80 transition shadow-xs"
                                       >
                                         <FileText className="w-3.5 h-3.5 text-brand-500" />
                                         <span className="truncate max-w-[7rem]">{name}</span>
@@ -1199,7 +1199,7 @@ export default function LicensesPage() {
                                   <button
                                     type="button"
                                     onClick={() => openDocUploadModal(lic.id, docType, specificExpiryDate || '')}
-                                    className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#121c33] hover:bg-[#182544] border border-slate-700/80 transition cursor-pointer shadow-xs"
+                                    className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer shadow-xs"
                                   >
                                     {name ? 'Editar' : 'Subir'}
                                   </button>
@@ -1244,9 +1244,9 @@ export default function LicensesPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#0d1527] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-md animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#182232] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-md animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto text-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-[#374151] mb-4">
               <h3 className="font-bold text-white text-base">{editingId ? 'Editar Registro de Autorización' : 'Registrar Nueva Licencia / Permiso'}</h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -1270,7 +1270,7 @@ export default function LicensesPage() {
                     value={detailEquipo}
                     onChange={(e) => setDetailEquipo(e.target.value)}
                     placeholder="Equipo"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1280,7 +1280,7 @@ export default function LicensesPage() {
                     value={detailMarca}
                     onChange={(e) => setDetailMarca(e.target.value)}
                     placeholder="Marca"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
               </div>
@@ -1292,7 +1292,7 @@ export default function LicensesPage() {
                     value={detailModelo}
                     onChange={(e) => setDetailModelo(e.target.value)}
                     placeholder="Modelo"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1302,7 +1302,7 @@ export default function LicensesPage() {
                     value={detailSerie}
                     onChange={(e) => setDetailSerie(e.target.value)}
                     placeholder="Serie"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
               </div>
@@ -1314,7 +1314,7 @@ export default function LicensesPage() {
                     value={detailCapacidad}
                     onChange={(e) => setDetailCapacidad(e.target.value)}
                     placeholder="Capacidad"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1324,7 +1324,7 @@ export default function LicensesPage() {
                     value={detailEstado}
                     onChange={(e) => setDetailEstado(e.target.value)}
                     placeholder="Estado"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
               </div>
@@ -1334,7 +1334,7 @@ export default function LicensesPage() {
                   <select
                     value={detailSede}
                     onChange={(e) => setDetailSede(e.target.value)}
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 cursor-pointer"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 cursor-pointer"
                   >
                     <option value="">-- Seleccionar Sede --</option>
                     {SEDE_OPTIONS.map((opt) => (
@@ -1351,11 +1351,11 @@ export default function LicensesPage() {
                     value={detailProcesos}
                     onChange={(e) => setDetailProcesos(e.target.value)}
                     placeholder="Nro Procesos x día"
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-4 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
@@ -1378,9 +1378,9 @@ export default function LicensesPage() {
 
 
       {isDocUploadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#0d1527] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-150 text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#182232] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-150 text-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-[#374151] mb-4">
               <div>
                 <h3 className="font-bold text-white text-base">Registrar Nueva Licencia / Permiso</h3>
                 <p className="text-xs text-slate-500 mt-1">Subir {docTypeLabels[currentDocUploadType]}</p>
@@ -1414,7 +1414,7 @@ export default function LicensesPage() {
                   required={!currentDocUploadLicenseId || !(licenses.find(l => l.id === currentDocUploadLicenseId)?.[docTypeFieldMap[currentDocUploadType].nameField])}
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-4 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={closeDocUploadModal}
@@ -1436,9 +1436,9 @@ export default function LicensesPage() {
       )}
 
       {isMachineModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#0d1527] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-150 text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#182232] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-150 text-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-[#374151] mb-4">
               <h3 className="font-bold text-white text-base">Crear Máquina</h3>
               <button
                 onClick={() => setIsMachineModalOpen(false)}
@@ -1458,10 +1458,10 @@ export default function LicensesPage() {
                 <select
                   value={newMachineSede}
                   onChange={(e) => setNewMachineSede(e.target.value)}
-                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                  className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                 >
                   {SEDE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#0f172a] text-slate-200">
+                    <option key={opt.value} value={opt.value} className="bg-[#1F2937] text-slate-200">
                       {opt.label}
                     </option>
                   ))}
@@ -1474,11 +1474,11 @@ export default function LicensesPage() {
                   value={newMachineName}
                   onChange={(e) => setNewMachineName(e.target.value)}
                   placeholder="Ej. GRUPO ELECTROGENO COCHERA"
-                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                  className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   required
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-4 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={() => setIsMachineModalOpen(false)}
@@ -1499,9 +1499,9 @@ export default function LicensesPage() {
       )}
 
       {isDetailsModalOpen && detailsModalLicense && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#0d1527] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-lg animate-in zoom-in-95 duration-150 text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#182232] rounded-3xl border border-slate-700/80 shadow-2xl p-6 w-full max-w-lg animate-in zoom-in-95 duration-150 text-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-[#374151] mb-4">
               <div>
                 <h3 className="font-bold text-white text-base">Detalles de la Máquina</h3>
                 <p className="text-xs text-cyan-400 font-semibold mt-1">{detailsModalLicense.name}</p>
@@ -1530,7 +1530,7 @@ export default function LicensesPage() {
                   { label: 'Garantía', value: details.garantia }
                 ];
                 return items.map((item) => (
-                  <div key={item.label} className="bg-[#131d33] p-3 rounded-xl border border-slate-700/60">
+                  <div key={item.label} className="bg-[#1F2937] p-3 rounded-xl border border-slate-700/60">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{item.label}</span>
                     <span className="font-semibold text-slate-200 mt-1 block whitespace-pre-wrap text-xs">
                       {item.value || <span className="text-slate-500 font-normal italic">No registrado</span>}
@@ -1541,7 +1541,7 @@ export default function LicensesPage() {
             </div>
 
             {/* Document history section */}
-            <div className="mt-4 pt-4 border-t border-slate-800">
+            <div className="mt-4 pt-4 border-t border-[#374151]">
               <h4 className="font-semibold text-xs text-slate-300 uppercase tracking-wider mb-2.5 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-cyan-400" />
                 Historial de Documentos
@@ -1549,7 +1549,7 @@ export default function LicensesPage() {
               {licenseFilesLoading ? (
                 <div className="text-xs text-slate-400 py-3 text-center">Cargando archivos...</div>
               ) : licenseFiles.length === 0 ? (
-                <div className="text-xs text-slate-500 py-3 text-center bg-[#131d33]/50 rounded-xl border border-slate-800">
+                <div className="text-xs text-slate-500 py-3 text-center bg-[#1F2937]/50 rounded-xl border border-[#374151]">
                   No se encontraron archivos para esta máquina.
                 </div>
               ) : (
@@ -1563,7 +1563,7 @@ export default function LicensesPage() {
                     const fileUrl = `/api/licencias/archivo?file=${encodeURIComponent(fileName)}`;
 
                     return (
-                      <div key={fileName || fIdx} className="flex items-center justify-between bg-[#131d33] border border-slate-700/70 rounded-xl p-3 hover:border-slate-600 transition-colors">
+                      <div key={fileName || fIdx} className="flex items-center justify-between bg-[#1F2937] border border-slate-700/70 rounded-xl p-3 hover:border-slate-600 transition-colors">
                         <div className="min-w-0 pr-3">
                           <div className="font-semibold text-xs text-cyan-300 truncate flex items-center gap-1.5">
                             <FileCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -1613,7 +1613,7 @@ export default function LicensesPage() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-4 border-t border-[#374151]">
               {user?.role !== 'VIEWER' && (
                 <button
                   type="button"
@@ -1640,7 +1640,7 @@ export default function LicensesPage() {
       )}
 
       {isPreviewOpen && previewUrl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl overflow-hidden shadow-2xl max-w-5xl w-full max-h-[90vh]">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
               <div>
@@ -1656,11 +1656,11 @@ export default function LicensesPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="bg-slate-950 text-white min-h-[60vh]">
+            <div className="bg-[#111827] text-white min-h-[60vh]">
               {previewExt === '.pdf' ? (
                 <iframe src={previewUrl} className="w-full h-[70vh]" title="Vista previa PDF" />
               ) : (previewExt === '.jpg' || previewExt === '.jpeg' || previewExt === '.png' || previewExt === '.gif') ? (
-                <img src={previewUrl} alt={previewName || 'Archivo'} className="w-full h-[70vh] object-contain bg-slate-950" />
+                <img src={previewUrl} alt={previewName || 'Archivo'} className="w-full h-[70vh] object-contain bg-[#111827]" />
               ) : (
                 <div className="p-8 text-center text-slate-200">
                   <p className="mb-3 text-sm">Vista previa no disponible para este tipo de archivo.</p>

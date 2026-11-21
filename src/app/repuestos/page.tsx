@@ -525,7 +525,7 @@ export default function SparePartsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080d1a] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#111827] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
       {/* Modern ERP TopNavbar */}
       <MtoTopNavbar
         user={user}
@@ -550,7 +550,7 @@ export default function SparePartsPage() {
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 min-w-0 bg-[#111827] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
 
       
       
@@ -564,7 +564,7 @@ export default function SparePartsPage() {
           {user?.role !== 'VIEWER' && (
             <div className="flex items-center gap-3">
               {/* Import Excel Button */}
-              <label className="flex items-center justify-center gap-2 bg-[#121c33] hover:bg-[#182544] text-slate-200 border border-slate-700/80 font-bold py-2.5 px-4 rounded-xl cursor-pointer shadow-md active:scale-95 transition-all text-xs">
+              <label className="flex items-center justify-center gap-2 bg-[#1F2937] hover:bg-[#263346] text-slate-200 border border-slate-700/80 font-bold py-2.5 px-4 rounded-xl cursor-pointer shadow-md active:scale-95 transition-all text-xs">
                 {importLoading ? (
                   <svg className="animate-spin h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -604,16 +604,16 @@ export default function SparePartsPage() {
             placeholder="Buscar repuesto por nombre, código o ubicación..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#121c33] hover:bg-[#182544] border border-slate-700/80 rounded-2xl py-2.5 pl-10 pr-4 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 text-xs sm:text-sm font-semibold transition-all shadow-md"
+            className="w-full bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 rounded-2xl py-2.5 pl-10 pr-4 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 text-xs sm:text-sm font-semibold transition-all shadow-md"
           />
         </div>
 
         {/* Data Table */}
-        <div className="bg-[#0b0f19] rounded-2xl border border-[#1e293b] overflow-hidden shadow-xl">
+        <div className="bg-[#111827] rounded-2xl border border-[#374151] overflow-hidden shadow-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
-              <thead className="bg-[#0f172a] text-white shadow-sm">
-                <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b border-slate-800">
+              <thead className="bg-[#1F2937] text-white shadow-sm">
+                <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b border-[#374151]">
                   <th className="p-4 border-r border-white/5">Método</th>
                   <th className="p-4 border-r border-white/5">Código</th>
                   <th className="p-4 border-r border-white/5">Nombre</th>
@@ -652,7 +652,7 @@ export default function SparePartsPage() {
                   filteredParts.map((part) => {
                     const hasNoStock = part.stock === 0;
                     return (
-                      <tr key={part.id} className="hover:bg-[#121c33]/40 transition-colors">
+                      <tr key={part.id} className="hover:bg-[#1F2937]/40 transition-colors">
                         <td className="p-4 font-semibold text-slate-300">{part.metodo || '-'}</td>
                         <td className="p-4 font-mono font-bold text-xs text-slate-400">{part.code}</td>
                         <td className="p-4 font-semibold text-slate-200">
@@ -697,7 +697,7 @@ export default function SparePartsPage() {
                                 onError={() => setBrokenImages(prev => ({ ...prev, [part.id]: true }))}
                                 className="w-12 h-12 object-cover transition-transform duration-300 group-hover:scale-115 group-hover:rotate-1"
                               />
-                              <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
+                              <div className="absolute inset-0 bg-[#1F2937]/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
                                 <ZoomIn className="w-4 h-4 text-white" />
                               </div>
                             </button>
@@ -756,9 +756,9 @@ export default function SparePartsPage() {
 
       {/* EDIT/CREATE DIALOG */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#1F2937]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xl p-6 w-full max-w-3xl animate-in zoom-in-95 duration-150 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#374151] mb-4">
               <div>
                 <h3 className="font-bold text-white text-lg">
                   {editingId ? 'Editar Repuesto' : 'Registrar Nuevo Repuesto'}
@@ -782,7 +782,7 @@ export default function SparePartsPage() {
             )}
 
             {/* Quick Switch for Matachana Flag */}
-            <div className="mb-5 flex items-center gap-2.5 pt-2 pb-2 bg-slate-50 border border-slate-800 p-4 rounded-2xl">
+            <div className="mb-5 flex items-center gap-2.5 pt-2 pb-2 bg-slate-50 border border-[#374151] p-4 rounded-2xl">
               <input
                 type="checkbox"
                 id="formIsMatachana"
@@ -1007,7 +1007,7 @@ export default function SparePartsPage() {
                         </div>
                       ) : (
                         <div className="flex flex-col items-center text-center gap-2 text-slate-400">
-                          <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center text-slate-400 border border-slate-800 shadow-sm hover:scale-105 transition-all">
+                          <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center text-slate-400 border border-[#374151] shadow-sm hover:scale-105 transition-all">
                             <Upload className="w-5 h-5 text-brand-500" />
                           </div>
                           <div>
@@ -1205,7 +1205,7 @@ export default function SparePartsPage() {
               )}
 
               {/* Botones del Pie de Página */}
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-800">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
@@ -1229,7 +1229,7 @@ export default function SparePartsPage() {
       {/* LIGHTBOX FOR PHOTO PREVIEW */}
       {activeLightboxImg && (
         <div 
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-[#111827]/90 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
           onClick={() => setActiveLightboxImg(null)}
         >
           {/* Close button top right */}
@@ -1260,7 +1260,7 @@ export default function SparePartsPage() {
                 download={activeLightboxImg.name}
                 target="_blank"
                 rel="noreferrer"
-                className="absolute bottom-6 right-6 px-4 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 backdrop-blur-xs text-white text-xs font-semibold flex items-center gap-2 border border-white/10 shadow-lg transition-all active:scale-95 cursor-pointer"
+                className="absolute bottom-6 right-6 px-4 py-2.5 rounded-xl bg-[#1F2937]/80 hover:bg-[#1F2937] backdrop-blur-xs text-white text-xs font-semibold flex items-center gap-2 border border-white/10 shadow-lg transition-all active:scale-95 cursor-pointer"
                 title="Descargar foto original"
               >
                 <Download className="w-4 h-4" />

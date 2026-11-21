@@ -187,7 +187,41 @@ export default function MtoIncidenciasSection({
     setIsFormModalOpen(true);
   };
 
-  // Multi-image file reader (with automatic resize/compression for smooth DB storage)
+  // Multi-image file reader with real Canvas resize/compression for smooth DB storage
+  const compressImageFile = (file: File, maxDim = 1280, quality = 0.78): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onerror = () => resolve('');
+      reader.onload = () => {
+        const rawDataUrl = String(reader.result || '');
+        if (!rawDataUrl) return resolve('');
+        const img = new Image();
+        img.onerror = () => resolve(rawDataUrl);
+        img.onload = () => {
+          try {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(rawDataUrl);
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', quality);
+            resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+          } catch {
+            resolve(rawDataUrl);
+          }
+        };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
   const handleImagesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -197,12 +231,7 @@ export default function MtoIncidenciasSection({
       const file = files[i];
       if (!file.type.startsWith('image/')) continue;
 
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.readAsDataURL(file);
-      });
-
+      const dataUrl = await compressImageFile(file);
       if (dataUrl) {
         newItems.push({
           id: `${Date.now()}-${i}`,
@@ -258,6 +287,22 @@ export default function MtoIncidenciasSection({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+
+      if ((res.redirected && res.url.includes('/login')) || res.status === 401) {
+        showFeedback('error', 'Tu sesión expiró. Recarga la página e inicia sesión nuevamente.');
+        return;
+      }
+      if (res.status === 413) {
+        showFeedback('error', 'Las imágenes adjuntas son demasiado pesadas. Reduce la cantidad o el tamaño.');
+        return;
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        showFeedback('error', `Respuesta inesperada del servidor (HTTP ${res.status}). Intenta recargar la página.`);
+        return;
+      }
+
       const data = await res.json();
 
       if (res.ok && data.success) {
@@ -271,7 +316,7 @@ export default function MtoIncidenciasSection({
             : `Incidencia ${data.incidencia?.codigo || ''} registrada con éxito.`
         );
       } else {
-        showFeedback('error', data.error || 'No se pudo grabar la incidencia.');
+        showFeedback('error', data.error || `No se pudo grabar la incidencia (HTTP ${res.status}).`);
       }
     } catch {
       showFeedback('error', 'Error de red al grabar la incidencia.');
@@ -287,6 +332,18 @@ export default function MtoIncidenciasSection({
       const res = await fetch(`/api/incidencias/${confirmDeleteInc.id}`, {
         method: 'DELETE'
       });
+
+      if ((res.redirected && res.url.includes('/login')) || res.status === 401) {
+        showFeedback('error', 'Tu sesión expiró. Recarga la página e inicia sesión nuevamente.');
+        return;
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        showFeedback('error', `Respuesta inesperada del servidor (HTTP ${res.status}).`);
+        return;
+      }
+
       const data = await res.json();
       if (res.ok && data.success) {
         await onRefreshIncidencias();
@@ -553,8 +610,8 @@ export default function MtoIncidenciasSection({
           onClick={() => setEstadoFilter('ALL')}
           className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all cursor-pointer ${
             estadoFilter === 'ALL'
-              ? 'bg-[#0d1426] border-blue-500/40 shadow-lg shadow-blue-950/20'
-              : 'bg-[#0b1120] border-slate-800/80 hover:border-slate-700'
+              ? 'bg-[#182232] border-blue-500/40 shadow-lg shadow-blue-950/20'
+              : 'bg-[#111827] border-[#374151] hover:border-slate-700'
           }`}
         >
           <div>
@@ -576,8 +633,8 @@ export default function MtoIncidenciasSection({
           onClick={() => setEstadoFilter('ABIERTA')}
           className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all cursor-pointer ${
             estadoFilter === 'ABIERTA'
-              ? 'bg-[#0d1426] border-amber-500/40 shadow-lg shadow-amber-950/20'
-              : 'bg-[#0b1120] border-slate-800/80 hover:border-slate-700'
+              ? 'bg-[#182232] border-amber-500/40 shadow-lg shadow-amber-950/20'
+              : 'bg-[#111827] border-[#374151] hover:border-slate-700'
           }`}
         >
           <div>
@@ -599,8 +656,8 @@ export default function MtoIncidenciasSection({
           onClick={() => setEstadoFilter('CERRADA')}
           className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all cursor-pointer ${
             estadoFilter === 'CERRADA'
-              ? 'bg-[#0d1426] border-emerald-500/40 shadow-lg shadow-emerald-950/20'
-              : 'bg-[#0b1120] border-slate-800/80 hover:border-slate-700'
+              ? 'bg-[#182232] border-emerald-500/40 shadow-lg shadow-emerald-950/20'
+              : 'bg-[#111827] border-[#374151] hover:border-slate-700'
           }`}
         >
           <div>
@@ -618,7 +675,7 @@ export default function MtoIncidenciasSection({
       </div>
 
       {/* 3. BARRA DE FILTROS */}
-      <div className="bg-[#0b1120] border border-slate-800/80 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-md">
+      <div className="bg-[#111827] border border-[#374151] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-md">
         <div className="flex flex-wrap items-center gap-3">
           {/* Buscador */}
           <div className="relative flex-1 min-w-[240px]">
@@ -628,7 +685,7 @@ export default function MtoIncidenciasSection({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por código, equipo, ocurrencia..."
-              className="w-full bg-[#080d1a] border border-slate-800 hover:border-slate-700 rounded-xl py-2.5 pl-10 pr-8 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 transition-all placeholder-slate-500"
+              className="w-full bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl py-2.5 pl-10 pr-8 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 transition-all placeholder-slate-500"
             />
             {searchQuery && (
               <button
@@ -645,7 +702,7 @@ export default function MtoIncidenciasSection({
           <select
             value={globalSedeFilter ?? ''}
             onChange={(e) => onGlobalSedeChange(e.target.value === '' ? null : e.target.value)}
-            className="bg-[#080d1a] border border-slate-800 hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[165px]"
+            className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[165px]"
           >
             <option value="">Todas las Sedes</option>
             {SEDE_OPTIONS.map((opt) => (
@@ -659,7 +716,7 @@ export default function MtoIncidenciasSection({
           <select
             value={etapaFilter}
             onChange={(e) => setEtapaFilter(e.target.value)}
-            className="bg-[#080d1a] border border-slate-800 hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[180px]"
+            className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[180px]"
           >
             <option value="">Todas las Etapas</option>
             {ETAPAS_PLANTA.map((et) => (
@@ -670,7 +727,7 @@ export default function MtoIncidenciasSection({
           </select>
 
           {/* Toggle de Estado: [ Todas | Abiertas | Cerradas ] */}
-          <div className="flex items-center bg-[#080d1a] border border-slate-800 rounded-xl p-1 ml-auto">
+          <div className="flex items-center bg-[#111827] border border-[#374151] rounded-xl p-1 ml-auto">
             {[
               { id: 'ALL', label: 'Todas' },
               { id: 'ABIERTA', label: 'Abiertas' },
@@ -704,7 +761,7 @@ export default function MtoIncidenciasSection({
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="bg-[#080d1a] border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
+                className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
               />
             </div>
 
@@ -714,7 +771,7 @@ export default function MtoIncidenciasSection({
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="bg-[#080d1a] border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
+                className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
               />
             </div>
           </div>
@@ -748,11 +805,11 @@ export default function MtoIncidenciasSection({
       </div>
 
       {/* 4. TABLA PRINCIPAL */}
-      <section className="rounded-2xl border bg-[#0b1120] border-slate-800/80 shadow-lg overflow-hidden">
+      <section className="rounded-2xl border bg-[#111827] border-[#374151] shadow-lg overflow-hidden">
         <div className="overflow-x-auto dark-scroll">
           <table className="w-full text-sm table-auto border-collapse">
             <thead>
-              <tr className="text-[10px] tracking-[0.12em] uppercase font-bold border-b border-slate-800/90 text-slate-400 bg-[#0b1120]">
+              <tr className="text-[10px] tracking-[0.12em] uppercase font-bold border-b border-[#374151] text-slate-400 bg-[#111827]">
                 <th className="px-5 py-4 text-left w-36">Código / Fecha</th>
                 <th className="px-4 py-4 text-left w-28">Sede</th>
                 <th className="px-4 py-4 text-left w-52">Equipo / Máquina</th>
@@ -937,9 +994,9 @@ export default function MtoIncidenciasSection({
             onClick={() => setIsFormModalOpen(false)}
             className="absolute inset-0 bg-black/75 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-3xl bg-[#0b1222] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="relative z-10 w-full max-w-3xl bg-[#111827] border border-[#374151] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#0e172b] border-b border-slate-800 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#0e172b] border-b border-[#374151] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                   <AlertTriangle className="w-5 h-5" />
@@ -976,7 +1033,7 @@ export default function MtoIncidenciasSection({
                     value={formSede}
                     onChange={(e) => setFormSede(e.target.value)}
                     required
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
                   >
                     {SEDE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.shortLabel}>
@@ -994,7 +1051,7 @@ export default function MtoIncidenciasSection({
                     value={formEquipoSelect}
                     onChange={(e) => setFormEquipoSelect(e.target.value)}
                     required
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
                   >
                     {equiposCatalogo.map((eq) => (
                       <option key={eq} value={eq}>
@@ -1010,7 +1067,7 @@ export default function MtoIncidenciasSection({
                       onChange={(e) => setFormEquipoCustom(e.target.value)}
                       placeholder="Especificar equipo o infraestructura..."
                       required
-                      className="mt-2 w-full bg-[#080d1a] border border-amber-500/50 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                      className="mt-2 w-full bg-[#111827] border border-amber-500/50 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
                     />
                   )}
                 </div>
@@ -1022,7 +1079,7 @@ export default function MtoIncidenciasSection({
                   <select
                     value={formPrioridad}
                     onChange={(e) => setFormPrioridad(e.target.value)}
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-500"
                   >
                     {PRIORIDADES.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1050,7 +1107,7 @@ export default function MtoIncidenciasSection({
                         className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border text-center transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-amber-500/15 border-amber-500 text-amber-300 shadow-md shadow-amber-500/10'
-                            : 'bg-[#080d1a] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                            : 'bg-[#111827] border-[#374151] text-slate-400 hover:border-slate-700 hover:text-slate-200'
                         }`}
                       >
                         <IconComp className={`w-4 h-4 ${isSelected ? 'text-amber-400' : et.color}`} />
@@ -1073,7 +1130,7 @@ export default function MtoIncidenciasSection({
                     value={formOcurrencia}
                     onChange={(e) => setFormOcurrencia(e.target.value)}
                     placeholder="Describe detalladamente la falla u ocurrencia detectada..."
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
                   />
                 </div>
 
@@ -1086,7 +1143,7 @@ export default function MtoIncidenciasSection({
                     value={formCausa}
                     onChange={(e) => setFormCausa(e.target.value)}
                     placeholder="Causa raíz identificada o motivo preliminar..."
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
                   />
                 </div>
 
@@ -1099,7 +1156,7 @@ export default function MtoIncidenciasSection({
                     value={formAccionesInmediatas}
                     onChange={(e) => setFormAccionesInmediatas(e.target.value)}
                     placeholder="Medidas de contención o bloqueo aplicadas al instante..."
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
                   />
                 </div>
 
@@ -1112,13 +1169,13 @@ export default function MtoIncidenciasSection({
                     value={formAccionesCorrectivas}
                     onChange={(e) => setFormAccionesCorrectivas(e.target.value)}
                     placeholder="Reparación definitiva, cambio de repuesto o plan preventivo..."
-                    className="w-full bg-[#080d1a] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 resize-none"
                   />
                 </div>
               </div>
 
               {/* Fila de responsables y cierre */}
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end bg-[#080d1a] border border-slate-800/90 rounded-xl p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end bg-[#111827] border border-[#374151] rounded-xl p-4">
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1.5">
                     Reportado por (Técnica / Personal)
@@ -1128,7 +1185,7 @@ export default function MtoIncidenciasSection({
                     value={formReportadoPor}
                     onChange={(e) => setFormReportadoPor(e.target.value)}
                     placeholder="Ej. Rosa Carbajal"
-                    className="w-full bg-[#0b1222] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
@@ -1142,7 +1199,7 @@ export default function MtoIncidenciasSection({
                     value={formResponsable}
                     onChange={(e) => setFormResponsable(e.target.value)}
                     placeholder="Seleccionar o escribir..."
-                    className="w-full bg-[#0b1222] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500"
                   />
                   <datalist id="mto-inc-responsables">
                     {responsablesCatalogo.map((r) => (
@@ -1178,7 +1235,7 @@ export default function MtoIncidenciasSection({
                     value={formFechaCierre}
                     disabled={!formCerrada}
                     onChange={(e) => setFormFechaCierre(e.target.value)}
-                    className="w-full bg-[#0b1222] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 disabled:opacity-40 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
+                    className="w-full bg-[#111827] border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 disabled:opacity-40 focus:outline-none focus:border-amber-500 [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -1207,7 +1264,7 @@ export default function MtoIncidenciasSection({
                     {formEvidencias.map((ev) => (
                       <div
                         key={ev.id}
-                        className="relative group rounded-xl overflow-hidden border border-slate-700 bg-[#080d1a] aspect-square"
+                        className="relative group rounded-xl overflow-hidden border border-slate-700 bg-[#111827] aspect-square"
                       >
                         <img
                           src={ev.dataUrl}
@@ -1228,14 +1285,14 @@ export default function MtoIncidenciasSection({
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl border border-dashed border-slate-800 bg-[#080d1a]/60 text-center text-xs text-slate-500">
+                  <div className="p-4 rounded-xl border border-dashed border-[#374151] bg-[#111827]/60 text-center text-xs text-slate-500">
                     No se han adjuntado fotografías todavía.
                   </div>
                 )}
               </div>
 
               {/* Pie del modal: Cancelar y Grabar Incidencia */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={() => setIsFormModalOpen(false)}
@@ -1264,8 +1321,8 @@ export default function MtoIncidenciasSection({
             onClick={() => setViewingIncidencia(null)}
             className="absolute inset-0 bg-black/75 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-2xl bg-[#0b1222] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 bg-[#0e172b] border-b border-slate-800 flex items-center justify-between">
+          <div className="relative z-10 w-full max-w-2xl bg-[#111827] border border-[#374151] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 bg-[#0e172b] border-b border-[#374151] flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2.5">
                   <span className="text-base font-extrabold text-amber-400">
@@ -1302,7 +1359,7 @@ export default function MtoIncidenciasSection({
             </div>
 
             <div className="p-6 space-y-4 max-h-[78vh] overflow-y-auto dark-scroll">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[#080d1a] border border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[#111827] border border-[#374151]">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
                     Equipo / Máquina
@@ -1328,7 +1385,7 @@ export default function MtoIncidenciasSection({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#080d1a] border border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                   <span className="text-[10px] font-bold uppercase text-amber-400 block mb-1">
                     Ocurrencia (¿Qué sucedió?)
                   </span>
@@ -1337,7 +1394,7 @@ export default function MtoIncidenciasSection({
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#080d1a] border border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
                     Causa / Motivo
                   </span>
@@ -1346,7 +1403,7 @@ export default function MtoIncidenciasSection({
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#080d1a] border border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                   <span className="text-[10px] font-bold uppercase text-sky-400 block mb-1">
                     Acciones Inmediatas
                   </span>
@@ -1355,7 +1412,7 @@ export default function MtoIncidenciasSection({
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#080d1a] border border-slate-800">
+                <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                   <span className="text-[10px] font-bold uppercase text-emerald-400 block mb-1">
                     Acciones Correctivas
                   </span>
@@ -1365,7 +1422,7 @@ export default function MtoIncidenciasSection({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#080d1a] border border-slate-800 text-xs">
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#111827] border border-[#374151] text-xs">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
                     Reportado por
@@ -1396,7 +1453,7 @@ export default function MtoIncidenciasSection({
                         href={ev.dataUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-xl overflow-hidden border border-slate-700 bg-[#080d1a] aspect-video"
+                        className="block rounded-xl overflow-hidden border border-slate-700 bg-[#111827] aspect-video"
                       >
                         <img
                           src={ev.dataUrl}
@@ -1409,7 +1466,7 @@ export default function MtoIncidenciasSection({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#374151]">
                 <button
                   type="button"
                   onClick={() => handleExportPDF(viewingIncidencia)}
@@ -1461,7 +1518,7 @@ export default function MtoIncidenciasSection({
             onClick={() => setConfirmDeleteInc(null)}
             className="absolute inset-0 bg-black/75 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-md bg-[#0b1222] border border-slate-800 rounded-2xl p-6 shadow-2xl text-center">
+          <div className="relative z-10 w-full max-w-md bg-[#111827] border border-[#374151] rounded-2xl p-6 shadow-2xl text-center">
             <div className="w-12 h-12 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>

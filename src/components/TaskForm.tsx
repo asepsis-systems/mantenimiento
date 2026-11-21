@@ -363,7 +363,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             value={itemNumber as any}
             onChange={(e) => setItemNumber(e.target.value === '' ? '' : Number(e.target.value))}
             placeholder="Automático"
-            className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
+            className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
           />
         </div>
         <div>
@@ -372,7 +372,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             type="date"
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
-            className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
+            className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
             style={{ colorScheme: 'dark' }}
           />
         </div>
@@ -384,7 +384,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         <select
           value={responsable}
           onChange={(e) => setResponsable(e.target.value)}
-          className={`w-full bg-slate-900 border ${
+          className={`w-full bg-[#1F2937] border ${
             errors.responsable ? 'border-rose-500' : 'border-white/10'
           } hover:border-white/20 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium`}
         >
@@ -402,7 +402,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             value={customResponsable}
             onChange={(e) => setCustomResponsable(e.target.value)}
             placeholder="Nombre del responsable"
-            className="mt-3 w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
+            className="mt-3 w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
           />
         )}
         {errors.responsable && (
@@ -421,7 +421,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           value={falla}
           onChange={(e) => setFalla(e.target.value)}
           placeholder="Describe la falla reportada..."
-          className={`w-full bg-slate-900 border ${
+          className={`w-full bg-[#1F2937] border ${
             errors.falla ? 'border-rose-500' : 'border-white/10'
           } hover:border-white/20 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium placeholder-slate-600 resize-none`}
         />
@@ -434,7 +434,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <select
             value={sede}
             onChange={(e) => setSede(e.target.value)}
-            className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 cursor-pointer"
+            className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 cursor-pointer"
           >
             {sedeOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -452,7 +452,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               setEquipo(e.target.value);
               if (e.target.value !== 'Otro') setCustomEquipo('');
             }}
-            className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 cursor-pointer"
+            className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 cursor-pointer"
           >
             {equipoOptions.map((option) => (
               <option key={option} value={option} className="uppercase">
@@ -466,7 +466,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               value={customEquipo}
               onChange={(e) => setCustomEquipo(e.target.value)}
               placeholder="Ingresa equipo personalizado"
-              className="mt-3 w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
+              className="mt-3 w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
             />
           )}
           {/* Multi-equipos: agregar y mostrar tags */}
@@ -503,7 +503,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder="Describe detalladamente la actividad realizada..."
-          className={`w-full bg-slate-900 border ${
+          className={`w-full bg-[#1F2937] border ${
             errors.descripcion ? 'border-rose-500' : 'border-white/10'
           } hover:border-white/20 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium placeholder-slate-600 resize-none`}
         />
@@ -524,7 +524,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl border text-xs font-bold cursor-pointer transition-all duration-200 shadow-sm ${
               estado === 'PENDIENTE'
                 ? 'bg-rose-500/10 border-rose-500/40 text-rose-400 font-bold scale-[1.02] shadow-rose-500/5'
-                : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
+                : 'bg-[#1F2937] border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
             }`}
           >
             <input
@@ -544,7 +544,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl border text-xs font-bold cursor-pointer transition-all duration-200 shadow-sm ${
               estado === 'EN_PROCESO'
                 ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 font-bold scale-[1.02] shadow-amber-500/5'
-                : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
+                : 'bg-[#1F2937] border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
             }`}
           >
             <input
@@ -564,7 +564,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl border text-xs font-bold cursor-pointer transition-all duration-200 shadow-sm ${
               estado === 'CULMINADO'
                 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold scale-[1.02] shadow-emerald-500/5'
-                : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
+                : 'bg-[#1F2937] border-white/10 text-slate-400 hover:text-slate-300 hover:border-white/20'
             }`}
           >
             <input
@@ -590,7 +590,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               setTipo(e.target.value);
               if (e.target.value !== 'Otro') setCustomTipo('');
             }}
-            className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
+            className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
           >
             {tipoOptions.map((option) => (
               <option key={option} value={option} className="uppercase">
@@ -604,7 +604,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               value={customTipo}
               onChange={(e) => setCustomTipo(e.target.value)}
               placeholder="Ingresa tipo personalizado"
-              className="mt-3 w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
+              className="mt-3 w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm"
             />
           )}
         </div>
@@ -615,7 +615,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <h4 className="text-xs font-bold text-brand-400 uppercase tracking-wider flex items-center gap-1.5">
             <span>🔧 Repuestos, Insumos y Materiales</span>
           </h4>
-          <div className="flex bg-slate-950/65 p-0.5 rounded-xl border border-white/5">
+          <div className="flex bg-[#111827]/65 p-0.5 rounded-xl border border-white/5">
             <button
               type="button"
               onClick={() => {
@@ -663,7 +663,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                     }}
                     onFocus={() => setShowPartsDropdown(true)}
                     placeholder="Buscar por nombre, código o ubicación..."
-                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium placeholder-slate-500"
+                    className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium placeholder-slate-500"
                   />
                   {partSearchQuery && (
                     <button
@@ -681,7 +681,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 </div>
 
                 {showPartsDropdown && (
-                  <div className="absolute z-50 mt-1 w-full bg-slate-950 border border-slate-800 rounded-2xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-900/50">
+                  <div className="absolute z-50 mt-1 w-full bg-[#111827] border border-[#374151] rounded-2xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-900/50">
                     {loadingParts ? (
                       <div className="p-4 text-center text-xs text-slate-400">Cargando repuestos...</div>
                     ) : filteredParts.length === 0 ? (
@@ -725,12 +725,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                     min={1}
                     onChange={(e) => setQty(e.target.value)}
                     placeholder="ej. 1"
-                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
+                    className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
                   />
                   <select
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
-                    className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm cursor-pointer focus:outline-none focus:border-brand-500"
+                    className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm cursor-pointer focus:outline-none focus:border-brand-500"
                   >
                     <option value="">-- Unidad --</option>
                     <option value="unidades">unidades</option>
@@ -756,8 +756,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             </div>
 
             {selectedSparePart && (
-              <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4.5 space-y-3 text-slate-350 animate-in fade-in duration-200">
-                <div className="flex items-center justify-between border-b border-slate-800/50 pb-2">
+              <div className="bg-[#111827]/40 border border-[#374151] rounded-2xl p-4.5 space-y-3 text-slate-350 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between border-b border-[#374151] pb-2">
                   <div className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
                     <h5 className="text-[10px] font-bold text-brand-400 uppercase tracking-wider">Ficha Técnica e Inventario</h5>
@@ -804,7 +804,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 value={repuestos}
                 onChange={(e) => setRepuestos(e.target.value)}
                 placeholder="Describe libremente los repuestos o insumos utilizados..."
-                className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm resize-none focus:outline-none focus:border-brand-500"
+                className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm resize-none focus:outline-none focus:border-brand-500"
               />
             </div>
             <div>
@@ -816,12 +816,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   min={0}
                   onChange={(e) => setQty(e.target.value)}
                   placeholder="ej. 1"
-                  className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
+                  className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
                 />
                 <select
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm cursor-pointer focus:outline-none focus:border-brand-500"
+                  className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm cursor-pointer focus:outline-none focus:border-brand-500"
                 >
                   <option value="">-- Unidad --</option>
                   <option value="metros">metros</option>
@@ -851,7 +851,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 value={horaInicio}
                 onChange={(e) => setHoraInicio(e.target.value === '' ? '' : Number(e.target.value))}
                 placeholder="ej. 2000"
-                className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
+                className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
               />
             </div>
             <div>
@@ -862,7 +862,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 value={frecuenciaHrs}
                 onChange={(e) => setFrecuenciaHrs(e.target.value === '' ? '' : Number(e.target.value))}
                 placeholder="ej. 200"
-                className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
+                className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
               />
             </div>
             <div>
@@ -893,7 +893,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 setFrecuenciaType(e.target.value);
                 if (e.target.value !== 'personalizada') setCustomFrecuenciaMeses('');
               }}
-              className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
+              className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500 font-medium"
             >
               <option value="unica">Única (No recurrente)</option>
               <option value="-1">Semanal</option>
@@ -917,7 +917,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 value={customFrecuenciaMeses}
                 onChange={(e) => setCustomFrecuenciaMeses(e.target.value === '' ? '' : Number(e.target.value))}
                 placeholder="ej. 5"
-                className="w-full bg-slate-900 border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
+                className="w-full bg-[#1F2937] border border-white/10 rounded-2xl py-3 px-4 text-slate-200 text-sm focus:outline-none focus:border-brand-500"
               />
             </div>
           )}

@@ -16,11 +16,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({ isOpen, title, onClose, ch
       {/* Overlay backdrop */}
       <div 
         onClick={onClose}
-        className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-300" 
+        className="absolute inset-0 bg-[#111827]/70 backdrop-blur-xs transition-opacity duration-300" 
       />
 
       {/* Modal Dialog Content */}
-      <div className="bg-slate-900 border border-white/10 rounded-3xl w-full max-w-3xl p-8 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100vh-4rem)] overflow-y-auto">
+      <div className="bg-[#1F2937] border border-white/10 rounded-3xl w-full max-w-3xl p-8 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100vh-4rem)] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/5">
           <h3 className="font-bold text-white text-base tracking-wide uppercase">{title}</h3>

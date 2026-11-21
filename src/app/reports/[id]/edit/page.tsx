@@ -567,7 +567,7 @@ export default function ReportEditor({ params }: { params: Promise<{ id: string 
 
   if (error && !report) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#080d1a] p-6 text-slate-100">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#111827] p-6 text-slate-100">
         <div className="max-w-md w-full text-center">
           <AlertCircle className="w-14 h-14 text-rose-500 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-slate-800">No se pudo cargar el editor</h2>
@@ -976,20 +976,20 @@ export default function ReportEditor({ params }: { params: Promise<{ id: string 
               {viewMode === 'table' ? (
                 /* Flattened visual table */
                 <div className="overflow-x-auto">
-                  <div className="border border-slate-800 rounded-md overflow-hidden min-w-[850px]">
+                  <div className="border border-[#374151] rounded-md overflow-hidden min-w-[850px]">
                     <table className="w-full border-collapse text-[10.5px] text-slate-900 leading-normal">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-800">
-                          <th className="border border-slate-800 py-2 px-1 text-center font-bold w-10">Item</th>
-                          <th className="border border-slate-800 py-2 px-1.5 text-center font-bold w-16">Fecha</th>
-                          <th className="border border-slate-800 py-2 px-2 text-center font-bold w-24">Responsable</th>
-                          <th className="border border-slate-800 py-2 px-2 text-center font-bold w-28">Equipo/Maquina</th>
-                          <th className="border border-slate-800 py-2 px-2 text-center font-bold w-36">Falla</th>
-                          <th className="border border-slate-800 py-2 px-1.5 text-center font-bold w-24">Tipo de Mantenimiento</th>
-                          <th className="border border-slate-800 py-2 px-2 text-center font-bold">Descripcion del trabajo</th>
-                          <th className="border border-slate-800 py-2 px-2 text-center font-bold w-36">Repuestos/ Insumos usados</th>
-                          <th className="border border-slate-800 py-2 px-1 text-center font-bold w-12">Cantidad</th>
-                          <th className="border border-slate-800 py-2 px-1.5 text-center font-bold w-24">Estado</th>
+                        <tr className="bg-slate-50 border-b border-[#374151]">
+                          <th className="border border-[#374151] py-2 px-1 text-center font-bold w-10">Item</th>
+                          <th className="border border-[#374151] py-2 px-1.5 text-center font-bold w-16">Fecha</th>
+                          <th className="border border-[#374151] py-2 px-2 text-center font-bold w-24">Responsable</th>
+                          <th className="border border-[#374151] py-2 px-2 text-center font-bold w-28">Equipo/Maquina</th>
+                          <th className="border border-[#374151] py-2 px-2 text-center font-bold w-36">Falla</th>
+                          <th className="border border-[#374151] py-2 px-1.5 text-center font-bold w-24">Tipo de Mantenimiento</th>
+                          <th className="border border-[#374151] py-2 px-2 text-center font-bold">Descripcion del trabajo</th>
+                          <th className="border border-[#374151] py-2 px-2 text-center font-bold w-36">Repuestos/ Insumos usados</th>
+                          <th className="border border-[#374151] py-2 px-1 text-center font-bold w-12">Cantidad</th>
+                          <th className="border border-[#374151] py-2 px-1.5 text-center font-bold w-24">Estado</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1003,59 +1003,59 @@ export default function ReportEditor({ params }: { params: Promise<{ id: string 
                           flatRows.map((row) => (
                             <tr key={row.taskId} className="bg-white hover:bg-slate-50/20 transition-colors">
                               {row.itemSpan > 0 && (
-                                <td rowSpan={row.itemSpan} className="border border-slate-800 text-center align-middle font-bold py-2.5 px-1.5">
+                                <td rowSpan={row.itemSpan} className="border border-[#374151] text-center align-middle font-bold py-2.5 px-1.5">
                                   {row.itemIndex}
                                 </td>
                               )}
 
                               {row.itemSpan > 0 && (
-                                <td rowSpan={row.itemSpan} className="border border-slate-800 text-center align-middle py-2.5 px-1.5">
+                                <td rowSpan={row.itemSpan} className="border border-[#374151] text-center align-middle py-2.5 px-1.5">
                                   {row.itemDate}
                                 </td>
                               )}
 
                               {row.itemSpan > 0 && (
-                                <td rowSpan={row.itemSpan} className="border border-slate-800 text-center align-middle uppercase py-2.5 px-1.5 font-medium leading-tight max-w-[100px] break-words">
+                                <td rowSpan={row.itemSpan} className="border border-[#374151] text-center align-middle uppercase py-2.5 px-1.5 font-medium leading-tight max-w-[100px] break-words">
                                   {row.itemResponsable}
                                 </td>
                               )}
 
                               {row.machineSpan > 0 && (
-                                <td rowSpan={row.machineSpan} className="border border-slate-800 text-left align-middle font-semibold py-2.5 px-2">
+                                <td rowSpan={row.machineSpan} className="border border-[#374151] text-left align-middle font-semibold py-2.5 px-2">
                                   {row.machineName}
                                 </td>
                               )}
 
-                              <td className="border border-slate-800 text-left align-middle py-2.5 px-2">
+                              <td className="border border-[#374151] text-left align-middle py-2.5 px-2">
                                 {row.extraColumn1 || '-'}
                               </td>
-                              <td className="border border-slate-800 text-left align-middle py-2.5 px-2">
+                              <td className="border border-[#374151] text-left align-middle py-2.5 px-2">
                                 {row.extraColumn2 || '-'}
                               </td>
 
                               {row.fallaSpan > 0 && (
-                                <td rowSpan={row.fallaSpan} className="border border-slate-800 text-left align-middle py-2.5 px-2 max-w-[130px] break-words">
+                                <td rowSpan={row.fallaSpan} className="border border-[#374151] text-left align-middle py-2.5 px-2 max-w-[130px] break-words">
                                   {row.falla || '-'}
                                 </td>
                               )}
 
                               {row.tipoSpan > 0 && (
-                                <td rowSpan={row.tipoSpan} className="border border-slate-800 text-center align-middle py-2.5 px-1.5 capitalize max-w-[90px] break-words">
+                                <td rowSpan={row.tipoSpan} className="border border-[#374151] text-center align-middle py-2.5 px-1.5 capitalize max-w-[90px] break-words">
                                   {row.tipo || '-'}
                                 </td>
                               )}
 
                               {row.descripcionSpan > 0 && (
-                                <td rowSpan={row.descripcionSpan} className="border border-slate-800 text-left align-middle py-2.5 px-2 leading-tight">
+                                <td rowSpan={row.descripcionSpan} className="border border-[#374151] text-left align-middle py-2.5 px-2 leading-tight">
                                   {row.descripcion || '-'}
                                 </td>
                               )}
 
-                              <td className="border border-slate-800 text-left align-middle py-2.5 px-2 max-w-[120px] break-words">
+                              <td className="border border-[#374151] text-left align-middle py-2.5 px-2 max-w-[120px] break-words">
                                 {row.repuestos}
                               </td>
 
-                              <td className="border border-slate-800 text-center align-middle py-2.5 px-1">
+                              <td className="border border-[#374151] text-center align-middle py-2.5 px-1">
                                 {row.cantidad}
                               </td>
 
@@ -1072,16 +1072,16 @@ export default function ReportEditor({ params }: { params: Promise<{ id: string 
               ) : (
                 /* Kanban Preview */
                 <div className="w-full overflow-x-auto">
-                  <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-md relative overflow-hidden min-w-[700px]">
+                  <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-2xl p-4 sm:p-5 border border-[#374151] shadow-md relative overflow-hidden min-w-[700px]">
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] opacity-20 pointer-events-none" />
                     
                     <div className="grid grid-cols-3 gap-4 relative z-10">
                       {columns.map((col) => (
                         <div 
                           key={col.key} 
-                          className={`bg-slate-900/60 backdrop-blur-md border rounded-xl p-3 flex flex-col max-h-[600px] min-h-[350px] transition-all duration-200 ${
+                          className={`bg-[#1F2937]/60 backdrop-blur-md border rounded-xl p-3 flex flex-col max-h-[600px] min-h-[350px] transition-all duration-200 ${
                             draggedOverColumn === col.key 
-                              ? 'border-brand-500/80 bg-slate-900/80 ring-2 ring-brand-500/20' 
+                              ? 'border-brand-500/80 bg-[#1F2937]/80 ring-2 ring-brand-500/20' 
                               : 'border-white/5'
                           }`}
                           onDragOver={(e) => e.preventDefault()}

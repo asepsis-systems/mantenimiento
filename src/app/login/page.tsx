@@ -45,7 +45,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-slate-950 font-sans selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#111827] font-sans selection:bg-brand-500 selection:text-white">
       {/* Premium background effects */}
       <div className="absolute top-[-20%] left-[-10%] w-[60%] aspect-square rounded-full bg-gradient-to-tr from-brand-600/35 to-accent-teal/20 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-20%] right-[-10%] w-[50%] aspect-square rounded-full bg-gradient-to-br from-indigo-700/30 to-brand-950/40 blur-[100px] pointer-events-none" />
@@ -72,7 +72,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login glassmorphism card */}
-        <div className="bg-slate-900/70 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl shadow-black/40 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150">
+        <div className="bg-[#1F2937]/70 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl shadow-black/40 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150">
           <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
             {/* Error display */}
             {error && (
@@ -97,7 +97,7 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="ejemplo_usuario"
-                  className="block w-full pl-10 pr-4 py-3 bg-slate-950/60 border border-white/5 hover:border-white/10 focus:border-brand-500 rounded-2xl text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-brand-500/10 text-sm transition-all"
+                  className="block w-full pl-10 pr-4 py-3 bg-[#111827]/60 border border-white/5 hover:border-white/10 focus:border-brand-500 rounded-2xl text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-brand-500/10 text-sm transition-all"
                   autoComplete="one-time-code"
                   required
                 />
@@ -121,7 +121,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="block w-full pl-10 pr-11 py-3 bg-slate-950/60 border border-white/5 hover:border-white/10 focus:border-brand-500 rounded-2xl text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-brand-500/10 text-sm transition-all"
+                  className="block w-full pl-10 pr-11 py-3 bg-[#111827]/60 border border-white/5 hover:border-white/10 focus:border-brand-500 rounded-2xl text-white placeholder-slate-600 focus:outline-none focus:ring-4 focus:ring-brand-500/10 text-sm transition-all"
                   autoComplete="new-password"
                   required
                 />

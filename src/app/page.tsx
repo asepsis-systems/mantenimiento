@@ -1854,12 +1854,12 @@ export default function Dashboard() {
   let lastGroupDate = '';
 
   return (
-    <div className="min-h-screen bg-[#080d1a] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#111827] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
       
       {/* Floating Dark Translucent Toast Notifications */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-sm pointer-events-none">
         {success && (
-          <div className="pointer-events-auto bg-slate-900/95 text-slate-100 border border-slate-750 backdrop-blur-md rounded-2xl p-4.5 shadow-xl flex items-center gap-3 animate-in slide-in-from-bottom-5 fade-in duration-300">
+          <div className="pointer-events-auto bg-[#1F2937]/95 text-slate-100 border border-slate-750 backdrop-blur-md rounded-2xl p-4.5 shadow-xl flex items-center gap-3 animate-in slide-in-from-bottom-5 fade-in duration-300">
             <div className="bg-emerald-500/10 rounded-xl p-1 shrink-0">
               <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
             </div>
@@ -1870,7 +1870,7 @@ export default function Dashboard() {
           </div>
         )}
         {error && (
-          <div className="pointer-events-auto bg-slate-900/95 text-slate-100 border border-slate-750 backdrop-blur-md rounded-2xl p-4.5 shadow-xl flex items-center gap-3 animate-in slide-in-from-bottom-5 fade-in duration-300">
+          <div className="pointer-events-auto bg-[#1F2937]/95 text-slate-100 border border-slate-750 backdrop-blur-md rounded-2xl p-4.5 shadow-xl flex items-center gap-3 animate-in slide-in-from-bottom-5 fade-in duration-300">
             <div className="bg-rose-500/10 rounded-xl p-1 shrink-0">
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
             </div>
@@ -1922,20 +1922,20 @@ export default function Dashboard() {
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
+        <main className="flex-1 min-w-0 bg-[#111827] overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
 
           {/* Top Pill Navigation Bar: Dashboard | Tareas de Planta | Incidencias de Planta */}
-          <div className="flex flex-wrap items-center gap-2 mb-5 p-1.5 bg-[#0b1120] border border-slate-800/80 rounded-2xl w-fit shadow-md">
+          <div className="flex flex-wrap items-center gap-2 mb-5 p-1.5 bg-[#1F2937] border border-[#374151] rounded-2xl w-fit shadow-md">
             <button
               type="button"
               onClick={() => handleTabChange('dashboard')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'dashboard'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121c33]/70'
+                  ? 'bg-[#06B6D4] text-[#082F49] shadow-md shadow-cyan-500/20 font-extrabold'
+                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#182232]'
               }`}
             >
-              <LayoutDashboard className="w-4 h-4 text-cyan-400" />
+              <LayoutDashboard className={`w-4 h-4 ${activeTab === 'dashboard' ? 'text-[#082F49]' : 'text-[#06B6D4]'}`} />
               <span>Dashboard</span>
             </button>
 
@@ -1944,14 +1944,14 @@ export default function Dashboard() {
               onClick={() => handleTabChange('tareas')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'tareas'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121c33]/70'
+                  ? 'bg-[#06B6D4] text-[#082F49] shadow-md shadow-cyan-500/20 font-extrabold'
+                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#182232]'
               }`}
             >
-              <ClipboardList className="w-4 h-4 text-cyan-400" />
+              <ClipboardList className={`w-4 h-4 ${activeTab === 'tareas' ? 'text-[#082F49]' : 'text-[#06B6D4]'}`} />
               <span>Tareas de Planta</span>
               <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                activeTab === 'tareas' ? 'bg-white/20 text-white' : 'bg-slate-800 text-cyan-400 border border-slate-700'
+                activeTab === 'tareas' ? 'bg-[#082F49]/20 text-[#082F49]' : 'bg-[#111827] text-[#06B6D4] border border-[#374151]'
               }`}>
                 {totalCount}
               </span>
@@ -1963,14 +1963,14 @@ export default function Dashboard() {
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'incidencias'
                   ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20 font-extrabold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121c33]/70'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#1F2937]/70'
               }`}
             >
               <AlertTriangle className={`w-4 h-4 ${activeTab === 'incidencias' ? 'text-slate-950' : 'text-amber-400'}`} />
               <span>Incidencias de Planta</span>
               <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                 activeTab === 'incidencias'
-                  ? 'bg-slate-950/25 text-slate-950'
+                  ? 'bg-[#111827]/25 text-slate-950'
                   : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
               }`}>
                 {incidencias.filter((i) => i.estado !== 'CERRADA').length}
@@ -1988,7 +1988,7 @@ export default function Dashboard() {
                 Bienvenido, {user?.name || user?.username || 'Sistema'}
               </h2>
               <div className="flex flex-wrap items-center gap-2 mt-2">
-                <span className="inline-flex items-center gap-1.5 bg-[#121c33] border border-slate-700/60 rounded-xl px-3 py-1 text-xs text-slate-300 font-medium">
+                <span className="inline-flex items-center gap-1.5 bg-[#1F2937] border border-slate-700/60 rounded-xl px-3 py-1 text-xs text-slate-300 font-medium">
                   <Calendar className="w-3.5 h-3.5 text-cyan-400" />
                   <span className="capitalize">{new Date().toLocaleDateString('es-PE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                   <span className="text-slate-600">•</span>
@@ -2017,8 +2017,8 @@ export default function Dashboard() {
               }}
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 statusFilter === 'ALL' && selectedDocFilter === 'ALL' && quickRange === 'ALL'
-                  ? 'bg-[#121c33] border-blue-500 shadow-lg shadow-blue-500/20 ring-1 ring-blue-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#121c33]/70 hover:scale-[1.02]'
+                  ? 'bg-[#1F2937] border-blue-500 shadow-lg shadow-blue-500/20 ring-1 ring-blue-500/40 scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937]/70 hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2051,7 +2051,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 statusFilter === 'PENDIENTE'
                   ? 'bg-[#1e1320] border-rose-500 shadow-lg shadow-rose-500/20 ring-1 ring-rose-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2087,7 +2087,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 statusFilter === 'EN_PROCESO'
                   ? 'bg-[#221a14] border-amber-500 shadow-lg shadow-amber-500/20 ring-1 ring-amber-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2120,7 +2120,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 statusFilter === 'CULMINADO'
                   ? 'bg-[#0f241a] border-emerald-500 shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2161,7 +2161,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 selectedDocFilter === 'CON_DOC'
                   ? 'bg-[#0f241a] border-emerald-500 shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2194,7 +2194,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 selectedDocFilter === 'SIN_DOC'
                   ? 'bg-[#1e1320] border-rose-500 shadow-lg shadow-rose-500/20 ring-1 ring-rose-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2227,7 +2227,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 quickRange === 'ESTA_SEMANA'
                   ? 'bg-[#1b1429] border-purple-500 shadow-lg shadow-purple-500/20 ring-1 ring-purple-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2257,7 +2257,7 @@ export default function Dashboard() {
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
                 quickRange === 'ESTE_MES'
                   ? 'bg-[#0f222e] border-cyan-500 shadow-lg shadow-cyan-500/20 ring-1 ring-cyan-500/40 scale-[1.02]'
-                  : 'bg-[#0f172a]/80 backdrop-blur-md border-slate-800/80 shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#161d31] hover:scale-[1.02]'
+                  : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
             >
               <div>
@@ -2277,7 +2277,7 @@ export default function Dashboard() {
 
 
               {/* Quick Action Banner to Tareas */}
-              <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0d1627] to-[#111e38] border border-slate-800/80 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0d1627] to-[#111e38] border border-[#374151] shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
                     <ClipboardList className="w-5 h-5 text-cyan-400" />
@@ -2290,7 +2290,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => handleTabChange('tareas')}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all cursor-pointer shrink-0"
+                  className="px-5 py-2.5 rounded-xl bg-[#06B6D4] hover:bg-[#22D3EE] text-[#082F49] text-xs font-extrabold shadow-md shadow-cyan-500/20 transition-all cursor-pointer shrink-0"
                 >
                   Ver Listado de Tareas →
                 </button>
@@ -2358,7 +2358,7 @@ export default function Dashboard() {
                       className={`hidden xl:inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
                         showPulsePanel && sidebarCollapsed
                           ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
-                          : 'bg-[#0f182d] hover:bg-[#15223e] border-slate-800 text-slate-400 hover:text-slate-200'
+                          : 'bg-[#182232] hover:bg-[#15223e] border-[#374151] text-slate-400 hover:text-slate-200'
                       }`}
                       title={showPulsePanel ? 'Ocultar Pulso Operativo' : 'Mostrar Pulso Operativo'}
                     >
@@ -2366,14 +2366,14 @@ export default function Dashboard() {
                       <span>Pulso Operativo</span>
                     </button>
                   )}
-                  <span className="bg-[#0f182d] border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-400 font-semibold">
+                  <span className="bg-[#182232] border border-[#374151] rounded-xl px-3 py-1.5 text-xs text-slate-400 font-semibold">
                     Mostrando <span className="text-slate-200 font-bold">{filteredTotalCount > 0 ? startIndex + 1 : 0}–{endIndex}</span> de <span className="text-sky-400 font-bold">{filteredTotalCount}</span>
                   </span>
                 </div>
               </div>
 
               {/* --- STATUS QUICK TABS BAR (2nd Image Visual Focus) --- */}
-              <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-800/90 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1 sm:gap-2 border-b border-[#374151] overflow-x-auto no-scrollbar">
                 {[
                   { id: 'ALL', label: 'Todas', count: tabAllCount, badgeColor: 'text-sky-400' },
                   { id: 'PENDIENTE', label: 'Pendientes', count: tabPendientesCount, badgeColor: 'text-rose-400' },
@@ -2415,12 +2415,12 @@ export default function Dashboard() {
                 {/* --- LEFT: MAIN DATA GRID CARD --- */}
                 <section className={`flex-1 min-w-0 w-full rounded-2xl border transition-all duration-300 relative shadow-lg ${
                   isPremiumDarkMode 
-                    ? 'bg-[#0b101e] border-[#1b263b]' 
+                    ? 'bg-[#111827] border-[#374151]' 
                     : 'bg-white border-slate-200'
                 }`}>
 
                   {/* STREAMLINED FILTER BAR (Search + Date + Sede + Más Filtros + Export) */}
-                  <div className="p-3.5 sm:px-5 border-b border-[#1b263b] bg-[#0d1426]/80 rounded-t-2xl space-y-2.5">
+                  <div className="p-3.5 sm:px-5 border-b border-[#374151] bg-[#182232]/80 rounded-t-2xl space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       {/* Quick Search */}
                       <div className="relative min-w-[210px] flex-1 max-w-xs">
@@ -2430,7 +2430,7 @@ export default function Dashboard() {
                           value={searchTerm}
                           onChange={(e) => { setSearchTerm(e.target.value); handleSearchTrigger(); }}
                           placeholder="Buscar por resp., equipo, actividad..."
-                          className="w-full bg-[#111a2e] hover:bg-[#152038] border border-slate-700/80 rounded-xl py-2 pl-9 pr-8 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/30 transition-all placeholder-slate-500"
+                          className="w-full bg-[#1F2937] hover:bg-[#243042] border border-slate-700/80 rounded-xl py-2 pl-9 pr-8 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/30 transition-all placeholder-slate-500"
                         />
                         {searchTerm && (
                           <button
@@ -2452,7 +2452,7 @@ export default function Dashboard() {
                           className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all select-none cursor-pointer whitespace-nowrap ${
                             fromDate || toDate
                               ? 'bg-sky-500/15 border-sky-500/60 text-sky-300 shadow-sm shadow-sky-500/10'
-                              : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300 hover:text-white'
+                              : 'bg-[#1F2937] hover:bg-[#243042] border-slate-700/80 text-slate-300 hover:text-white'
                           }`}
                         >
                           <Calendar className={`w-3.5 h-3.5 ${fromDate || toDate ? 'text-sky-400' : 'text-slate-400'}`} />
@@ -2480,7 +2480,7 @@ export default function Dashboard() {
                                   value={tempFromDate}
                                   onChange={(e) => setTempFromDate(e.target.value)}
                                   onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
-                                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                                  className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
                                 />
                               </div>
                               <div>
@@ -2490,11 +2490,11 @@ export default function Dashboard() {
                                   value={tempToDate}
                                   onChange={(e) => setTempToDate(e.target.value)}
                                   onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
-                                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                                  className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
                                 />
                               </div>
                             </div>
-                            <div className="flex items-center justify-between mt-4 pt-2.5 border-t border-slate-800">
+                            <div className="flex items-center justify-between mt-4 pt-2.5 border-t border-[#374151]">
                               <button
                                 type="button"
                                 onClick={handleClearDateFilter}
@@ -2522,7 +2522,7 @@ export default function Dashboard() {
                         className={`text-xs font-semibold rounded-xl px-3.5 py-2 border outline-none transition-all cursor-pointer ${
                           selectedSedeFilter
                             ? 'bg-sky-500/15 border-sky-500/60 text-sky-300'
-                            : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300'
+                            : 'bg-[#1F2937] hover:bg-[#243042] border-slate-700/80 text-slate-300'
                         }`}
                       >
                         <option value="">Sede (Todas)</option>
@@ -2541,7 +2541,7 @@ export default function Dashboard() {
                           className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none ${
                             extraFiltersCount > 0 || isMoreFiltersOpen
                               ? 'bg-blue-600/20 border-sky-500/60 text-sky-300 shadow-sm shadow-sky-500/10'
-                              : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300 hover:text-white'
+                              : 'bg-[#1F2937] hover:bg-[#243042] border-slate-700/80 text-slate-300 hover:text-white'
                           }`}
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
@@ -2555,7 +2555,7 @@ export default function Dashboard() {
 
                         {isMoreFiltersOpen && (
                           <div className="absolute top-full mt-2 left-0 sm:left-auto sm:right-0 z-50 w-72 sm:w-80 bg-[#0d1629] border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/80 p-4 space-y-3 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <div className="flex items-center justify-between border-b border-[#374151] pb-2">
                               <span className="text-xs font-bold uppercase tracking-wider text-sky-400">Filtros Avanzados</span>
                               {extraFiltersCount > 0 && (
                                 <button
@@ -2580,7 +2580,7 @@ export default function Dashboard() {
                               <select
                                 value={selectedTipoFilter ?? ''}
                                 onChange={(e) => { setSelectedTipoFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
-                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                                className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
                               >
                                 <option value="">Todos los tipos</option>
                                 {tipoOptions.map(t => (
@@ -2594,7 +2594,7 @@ export default function Dashboard() {
                               <select
                                 value={selectedDocFilter}
                                 onChange={(e) => { setSelectedDocFilter(e.target.value as any); handleSearchTrigger(); }}
-                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                                className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
                               >
                                 <option value="ALL">Todos (Con y sin documento)</option>
                                 <option value="CON_DOC">Con Documento Adjunto</option>
@@ -2607,7 +2607,7 @@ export default function Dashboard() {
                               <select
                                 value={selectedFrecuenciaFilter ?? ''}
                                 onChange={(e) => { setSelectedFrecuenciaFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
-                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                                className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
                               >
                                 <option value="">Todas las frecuencias</option>
                                 <option value="UNICA">Única</option>
@@ -2623,7 +2623,7 @@ export default function Dashboard() {
                               <select
                                 value={quickRange}
                                 onChange={(e) => handleQuickRangeChange(e.target.value)}
-                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                                className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
                               >
                                 <option value="ALL">Cualquier período</option>
                                 <option value="ESTA_SEMANA">Esta Semana (Lun - Dom)</option>
@@ -2633,7 +2633,7 @@ export default function Dashboard() {
                               </select>
                             </div>
 
-                            <div className="pt-2 border-t border-slate-800 flex justify-end">
+                            <div className="pt-2 border-t border-[#374151] flex justify-end">
                               <button
                                 type="button"
                                 onClick={() => setIsMoreFiltersOpen(false)}
@@ -2651,7 +2651,7 @@ export default function Dashboard() {
                         <button
                           type="button"
                           onClick={handleExportTasksPDF}
-                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border bg-[#131d33] text-slate-200 border-slate-700/80 hover:bg-slate-800 hover:border-slate-600"
+                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border bg-[#1F2937] text-slate-200 border-slate-700/80 hover:bg-slate-800 hover:border-slate-600"
                           title="Exportar vista actual a PDF"
                         >
                           <Download className="w-3.5 h-3.5 text-sky-400" />
@@ -2672,7 +2672,7 @@ export default function Dashboard() {
                           <button
                             type="button"
                             onClick={handleClearFilters}
-                            className="p-2 rounded-xl bg-[#131d33] hover:bg-rose-500/20 border border-slate-700/80 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 transition-all cursor-pointer"
+                            className="p-2 rounded-xl bg-[#1F2937] hover:bg-rose-500/20 border border-slate-700/80 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 transition-all cursor-pointer"
                             title="Limpiar todos los filtros"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -2693,7 +2693,7 @@ export default function Dashboard() {
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                           selectedTipoFilter
                             ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                            : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
                         Tipo{selectedTipoFilter ? `: ${selectedTipoFilter}` : ''}
@@ -2709,7 +2709,7 @@ export default function Dashboard() {
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                           selectedDocFilter !== 'ALL'
                             ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                            : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
                         Doc{selectedDocFilter === 'CON_DOC' ? ': Con Adjunto' : selectedDocFilter === 'SIN_DOC' ? ': Sin Adjunto' : ''}
@@ -2725,7 +2725,7 @@ export default function Dashboard() {
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                           selectedFrecuenciaFilter
                             ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                            : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
                         Frecuencia{selectedFrecuenciaFilter ? `: ${selectedFrecuenciaFilter === 'UNICA' ? 'Única' : `${selectedFrecuenciaFilter}M`}` : ''}
@@ -2740,7 +2740,7 @@ export default function Dashboard() {
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                           quickRange !== 'ALL'
                             ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                            : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
                         Período{quickRange === 'ESTA_SEMANA' ? ': Esta Semana' : quickRange === 'ESTE_MES' ? ': Este Mes' : ''}
@@ -2751,8 +2751,8 @@ export default function Dashboard() {
                   {/* --- DESKTOP CONSOLIDATED TABLE VIEW (No horizontal cutoff!) --- */}
                   <div className="hidden lg:block overflow-x-auto overflow-y-auto min-h-[420px] max-h-[72vh] dark-scroll">
                     <table className="w-full text-sm table-auto border-collapse">
-                      <thead className="sticky top-0 z-20 bg-[#0d1527] shadow-sm">
-                        <tr className="text-[11px] tracking-[0.14em] uppercase font-extrabold border-b border-slate-800 text-slate-300">
+                      <thead className="sticky top-0 z-20 bg-[#182232] shadow-sm">
+                        <tr className="text-[11px] tracking-[0.14em] uppercase font-extrabold border-b border-[#374151] text-slate-300">
                           <th className="px-3.5 py-3.5 text-center w-14">#</th>
                           <th
                             onClick={() => handleSort('responsable')}
@@ -2802,7 +2802,7 @@ export default function Dashboard() {
                                 {/* Date Group Divider */}
                                 {isNewGroup && (
                                   <tr key={`group-${taskDate}`} className="select-none">
-                                    <td colSpan={9} className="px-5 py-3 bg-[#0e182c]/90 border-y border-[#1b2842]">
+                                    <td colSpan={9} className="px-5 py-3 bg-[#0e182c]/90 border-y border-[#374151]">
                                       <div className="flex items-center gap-2.5">
                                         <Calendar className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                                         <span className="text-[11px] font-extrabold tracking-[0.14em] uppercase text-slate-200">
@@ -2824,7 +2824,7 @@ export default function Dashboard() {
                                       ? 'bg-[#142240] border-l-[3px] border-l-sky-400'
                                       : isOverdue || delayed
                                       ? 'bg-[#111629] hover:bg-[#152039] border-l-[3px] border-l-rose-500'
-                                      : 'bg-[#0b101e] hover:bg-[#121c33]'
+                                      : 'bg-[#111827] hover:bg-[#1F2937]'
                                   }`}
                                 >
                                   {/* 1. Item # + Warning icon */}
@@ -2986,7 +2986,7 @@ export default function Dashboard() {
                                         className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
                                           isSelectedRow
                                             ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20'
-                                            : 'bg-[#131f38] border-slate-700/80 text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/40'
+                                            : 'bg-[#1F2937] border-slate-700/80 text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/40'
                                         }`}
                                         title="Ver detalle de tarea"
                                       >
@@ -2998,7 +2998,7 @@ export default function Dashboard() {
                                           <button
                                             type="button"
                                             onClick={() => { setEditingTask(t); setIsTaskModalOpen(true); }}
-                                            className="p-1.5 rounded-xl border border-slate-700/80 bg-[#131f38] text-slate-300 hover:text-sky-300 hover:border-sky-500/40 transition-all cursor-pointer"
+                                            className="p-1.5 rounded-xl border border-slate-700/80 bg-[#1F2937] text-slate-300 hover:text-sky-300 hover:border-sky-500/40 transition-all cursor-pointer"
                                             title="Editar tarea"
                                           >
                                             <Edit2 className="w-3.5 h-3.5" />
@@ -3034,7 +3034,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* TABLET / MOBILE RESPONSIVE CARDS VIEW */}
-                  <div className="block lg:hidden divide-y divide-slate-800 bg-[#0b101e]">
+                  <div className="block lg:hidden divide-y divide-slate-800 bg-[#111827]">
                     {paginatedTareas.length > 0 ? (
                       paginatedTareas.map((t) => {
                         const itemIndex = computedItemNumbers[t.id] || t.itemNumber || 1;
@@ -3046,7 +3046,7 @@ export default function Dashboard() {
                             key={`mobile-${t.id}`}
                             onClick={() => handleSelectDetailTask(t.id)}
                             className={`p-4 transition-colors duration-150 cursor-pointer hover:bg-[#142038] ${
-                              isOverdue || delayed ? 'border-l-4 border-l-rose-500 bg-[#101628]' : 'bg-[#0b101e]'
+                              isOverdue || delayed ? 'border-l-4 border-l-rose-500 bg-[#101628]' : 'bg-[#111827]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 mb-2">
@@ -3101,13 +3101,13 @@ export default function Dashboard() {
                   </div>
 
                   {/* --- MODERN PAGINATION CONTROLS BAR --- */}
-                  <div className="px-5 py-3.5 border-t border-[#1b263b] bg-[#0d1426] flex flex-col sm:flex-row items-center justify-between gap-4 select-none rounded-b-2xl">
+                  <div className="px-5 py-3.5 border-t border-[#374151] bg-[#182232] flex flex-col sm:flex-row items-center justify-between gap-4 select-none rounded-b-2xl">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-slate-400">Mostrar</span>
                       <select
                         value={pageSize}
                         onChange={(e) => setPageSize(Number(e.target.value))}
-                        className="text-xs font-bold rounded-lg p-1 px-2 bg-[#0b101e] border border-slate-700 text-slate-200 focus:outline-none focus:border-sky-500"
+                        className="text-xs font-bold rounded-lg p-1 px-2 bg-[#111827] border border-slate-700 text-slate-200 focus:outline-none focus:border-sky-500"
                       >
                         <option value={10}>10</option>
                         <option value={25}>25</option>
@@ -3122,7 +3122,7 @@ export default function Dashboard() {
                         <button
                           onClick={() => setCurrentPage(1)}
                           disabled={currentPage === 1}
-                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#374151] bg-[#111827] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
                           title="Primera página"
                         >
                           <ChevronsLeft className="w-4 h-4" />
@@ -3130,7 +3130,7 @@ export default function Dashboard() {
                         <button
                           onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                           disabled={currentPage === 1}
-                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#374151] bg-[#111827] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
                           title="Página anterior"
                         >
                           <ChevronLeft className="w-4 h-4" />
@@ -3151,7 +3151,7 @@ export default function Dashboard() {
                               className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                                 idx === currentPage
                                   ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20'
-                                  : 'bg-[#0b0f19] hover:bg-slate-800/50 text-slate-300 border-[#1e293b]'
+                                  : 'bg-[#111827] hover:bg-slate-800/50 text-slate-300 border-[#374151]'
                               }`}
                             >
                               {idx}
@@ -3162,7 +3162,7 @@ export default function Dashboard() {
                         <button
                           onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                           disabled={currentPage === totalPages}
-                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#374151] bg-[#111827] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
                           title="Página siguiente"
                         >
                           <ChevronRight className="w-4 h-4" />
@@ -3170,7 +3170,7 @@ export default function Dashboard() {
                         <button
                           onClick={() => setCurrentPage(totalPages)}
                           disabled={currentPage === totalPages}
-                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#374151] bg-[#111827] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
                           title="Última página"
                         >
                           <ChevronsRight className="w-4 h-4" />
@@ -3182,9 +3182,9 @@ export default function Dashboard() {
 
                 {/* --- RIGHT: SLIDE-OVER DETAIL PANEL ("Detalle de Tarea #N" - 2nd Image) --- */}
                 {selectedDetailTask && (
-                  <aside className="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-[#0c1427] border border-sky-500/30 rounded-2xl shadow-2xl shadow-black/70 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
+                  <aside className="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-[#111827] border border-sky-500/30 rounded-2xl shadow-2xl shadow-black/70 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
                     {/* Panel Header */}
-                    <div className="px-5 py-4 bg-gradient-to-r from-[#0f1b35] to-[#132347] border-b border-slate-800 flex items-center justify-between">
+                    <div className="px-5 py-4 bg-gradient-to-r from-[#1F2937] to-[#263346] border-b border-[#374151] flex items-center justify-between">
                       <div>
                         <h3 className="text-base font-extrabold text-white tracking-tight">
                           Detalle de Tarea #{computedItemNumbers[selectedDetailTask.id] || selectedDetailTask.itemNumber || 1}
@@ -3237,7 +3237,7 @@ export default function Dashboard() {
 
                         {/* Quick status switch buttons for non-viewers */}
                         {!isViewer && (
-                          <div className="grid grid-cols-3 gap-1.5 mt-3 p-1 bg-[#090f1d] border border-slate-800 rounded-xl">
+                          <div className="grid grid-cols-3 gap-1.5 mt-3 p-1 bg-[#090f1d] border border-[#374151] rounded-xl">
                             {[
                               { code: 'PENDIENTE', label: 'Pendiente' },
                               { code: 'EN_PROCESO', label: 'En Proceso' },
@@ -3264,7 +3264,7 @@ export default function Dashboard() {
                       </div>
 
                       {/* Tipo, Frecuencia y Falla */}
-                      <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#091020] border border-slate-800/90">
+                      <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                             Tipo y Frecuencia
@@ -3291,7 +3291,7 @@ export default function Dashboard() {
                         </div>
 
                         {selectedDetailTask.falla && selectedDetailTask.falla !== '-' && (
-                          <div className="col-span-2 pt-2 border-t border-slate-800/80">
+                          <div className="col-span-2 pt-2 border-t border-[#374151]">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 block">
                               Falla Reportada
                             </span>
@@ -3323,7 +3323,7 @@ export default function Dashboard() {
                                 type="date"
                                 value={selectedDetailTask.fechaCulminado || ''}
                                 onChange={(e) => handleUpdateFechaCulminado(selectedDetailTask.id, e.target.value)}
-                                className="mt-1 bg-[#111a2e] border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                                className="mt-1 bg-[#1F2937] border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
                               />
                             ) : (
                               <span className="text-xs font-semibold text-slate-300">
@@ -3346,7 +3346,7 @@ export default function Dashboard() {
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
                           Descripción extendida
                         </span>
-                        <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
+                        <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151] text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
                           {selectedDetailTask.descripcion || 'Sin descripción registrada.'}
                         </div>
                       </div>
@@ -3356,7 +3356,7 @@ export default function Dashboard() {
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
                           Repuestos / Materiales
                         </span>
-                        <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90 flex items-center justify-between gap-3 text-xs">
+                        <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151] flex items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <Wrench className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                             <span className="text-slate-200 font-medium break-words">
@@ -3389,7 +3389,7 @@ export default function Dashboard() {
                         </div>
 
                         {drawerLoadingFiles ? (
-                          <div className="p-4 rounded-xl bg-[#091020] border border-slate-800 flex items-center justify-center gap-2 text-xs text-slate-400">
+                          <div className="p-4 rounded-xl bg-[#111827] border border-[#374151] flex items-center justify-center gap-2 text-xs text-slate-400">
                             <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
                             <span>Cargando adjuntos...</span>
                           </div>
@@ -3400,7 +3400,7 @@ export default function Dashboard() {
                               return (
                                 <div
                                   key={f.id}
-                                  className="flex items-center justify-between p-3 rounded-xl bg-[#101b33] border border-slate-700/80 hover:border-sky-500/40 transition-all"
+                                  className="flex items-center justify-between p-3 rounded-xl bg-[#1F2937] border border-slate-700/80 hover:border-sky-500/40 transition-all"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                                     <Paperclip className="w-4 h-4 text-sky-400 shrink-0" />
@@ -3437,7 +3437,7 @@ export default function Dashboard() {
                           <button
                             type="button"
                             onClick={() => openMultiUploadModal(selectedDetailTask.id)}
-                            className="w-full p-3.5 rounded-xl bg-[#091020] hover:bg-[#101b33] border border-dashed border-slate-700 hover:border-sky-500/40 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400 hover:text-sky-300 transition-all cursor-pointer"
+                            className="w-full p-3.5 rounded-xl bg-[#111827] hover:bg-[#1F2937] border border-dashed border-slate-700 hover:border-sky-500/40 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400 hover:text-sky-300 transition-all cursor-pointer"
                           >
                             <Paperclip className="w-4 h-4 text-sky-400" />
                             <span>Sin certificados adjuntos (Clic para subir)</span>
@@ -3461,7 +3461,7 @@ export default function Dashboard() {
 
                       {/* Footer Actions inside Drawer */}
                       {!isViewer && (
-                        <div className="pt-3 border-t border-slate-800 flex items-center gap-2.5">
+                        <div className="pt-3 border-t border-[#374151] flex items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -3489,9 +3489,9 @@ export default function Dashboard() {
 
                 {/* --- RIGHT: PLANT LIVE SUMMARY & QUICK EQUIPMENT INSPECTOR (Shown when enabled and no task is open) --- */}
                 {showPulsePanel && !selectedDetailTask && (
-                  <aside className="hidden xl:block w-[320px] shrink-0 bg-[#0c1427] border border-[#1b2842] rounded-2xl shadow-xl shadow-black/50 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
+                  <aside className="hidden xl:block w-[320px] shrink-0 bg-[#111827] border border-[#374151] rounded-2xl shadow-xl shadow-black/50 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
                     {/* Header */}
-                    <div className="px-4 py-3.5 bg-gradient-to-r from-[#0f1b35] to-[#132347] border-b border-slate-800 flex items-center justify-between">
+                    <div className="px-4 py-3.5 bg-gradient-to-r from-[#1F2937] to-[#263346] border-b border-[#374151] flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-sky-400" />
                         <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
@@ -3515,7 +3515,7 @@ export default function Dashboard() {
 
                     <div className="p-4 space-y-4">
                       {/* 1. Barra de Cumplimiento Global */}
-                      <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90">
+                      <div className="p-3.5 rounded-xl bg-[#111827] border border-[#374151]">
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-[11px] font-bold text-slate-300">Tasa de Cumplimiento</span>
                           <span className="text-sm font-extrabold text-sky-400">
@@ -3528,7 +3528,7 @@ export default function Dashboard() {
                             style={{ width: `${totalCount > 0 ? Math.round((culminadasCount / totalCount) * 100) : 0}%` }}
                           />
                         </div>
-                        <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-800/80 text-center">
+                        <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[#374151] text-center">
                           <div>
                             <span className="text-[10px] text-slate-400 block">Pendientes</span>
                             <span className="text-xs font-extrabold text-rose-400">{pendientesCount}</span>
@@ -3576,7 +3576,7 @@ export default function Dashboard() {
                                 className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                                   isSelected
                                     ? 'bg-sky-500/15 border-sky-500/50 text-white'
-                                    : 'bg-[#091020] hover:bg-[#101c35] border-slate-800/90 text-slate-300'
+                                    : 'bg-[#111827] hover:bg-[#1F2937] border-[#374151] text-slate-300'
                                 }`}
                               >
                                 <div className="flex items-center gap-2">
@@ -3634,7 +3634,7 @@ export default function Dashboard() {
 
                             if (topEquipos.length === 0) {
                               return (
-                                <div className="p-3 rounded-xl bg-[#091020] border border-slate-800 text-xs text-emerald-400 text-center font-semibold">
+                                <div className="p-3 rounded-xl bg-[#111827] border border-[#374151] text-xs text-emerald-400 text-center font-semibold">
                                   ✓ Todos los equipos están al día
                                 </div>
                               );
@@ -3648,7 +3648,7 @@ export default function Dashboard() {
                                   className={`flex items-center justify-between p-2 rounded-xl border transition-all ${
                                     isEqSelected
                                       ? 'bg-sky-500/15 border-sky-500/50'
-                                      : 'bg-[#091020] hover:bg-[#101c35] border-slate-800/90'
+                                      : 'bg-[#111827] hover:bg-[#1F2937] border-[#374151]'
                                   }`}
                                 >
                                   <button
@@ -3789,7 +3789,7 @@ export default function Dashboard() {
               type="text"
               value={newRenamedName}
               onChange={(e) => setNewRenamedName(e.target.value)}
-              className="w-full bg-slate-950 border border-white/10 hover:border-white/20 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-brand-500 uppercase font-medium"
+              className="w-full bg-[#111827] border border-white/10 hover:border-white/20 rounded-xl py-2.5 px-3 text-slate-200 text-sm focus:outline-none focus:border-brand-500 uppercase font-medium"
               placeholder="Nombre del responsable"
               required
             />
@@ -3830,7 +3830,7 @@ export default function Dashboard() {
                 (f.originalName || '').toLowerCase().trim() === (slot.name || '').toLowerCase().trim()
               );
               return (
-                <div key={idx} className={`p-3 rounded-2xl border ${isPremiumDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                <div key={idx} className={`p-3 rounded-2xl border ${isPremiumDarkMode ? 'bg-[#1F2937]/50 border-[#374151]' : 'bg-slate-50 border-slate-200'}`}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 block mb-1">Nombre del Archivo</label>
@@ -3843,7 +3843,7 @@ export default function Dashboard() {
                           setMultiUploadSlots(newSlots);
                         }}
                         className={`w-full text-xs rounded-lg px-3 py-2 border outline-none ${
-                          isPremiumDarkMode ? 'bg-slate-950 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
+                          isPremiumDarkMode ? 'bg-[#111827] border-[#374151] text-slate-200' : 'bg-white border-slate-200 text-slate-800'
                         }`}
                         placeholder="Ej. Certificado de Calibración"
                       />
@@ -3897,7 +3897,7 @@ export default function Dashboard() {
                   )}
                   {matchedExistingFile && (
                     <div className={`mt-2.5 flex items-center justify-between border-t border-dashed pt-2 text-[11px] ${
-                      isPremiumDarkMode ? 'border-slate-800' : 'border-slate-200'
+                      isPremiumDarkMode ? 'border-[#374151]' : 'border-slate-200'
                     }`}>
                       <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
                         <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -3959,7 +3959,7 @@ export default function Dashboard() {
             <>
               {isPreviewOpen && previewUrl ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between bg-[#121c33] border border-slate-800 rounded-2xl p-3 px-4">
+                  <div className="flex items-center justify-between bg-[#1F2937] border border-[#374151] rounded-2xl p-3 px-4">
                     <div className="font-bold text-white text-sm truncate mr-3" title={previewName || ''}>
                       {previewName}
                     </div>
@@ -3980,16 +3980,16 @@ export default function Dashboard() {
                       </a>
                     </div>
                   </div>
-                  <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950 shadow-inner">
+                  <div className="border border-[#374151] rounded-2xl overflow-hidden bg-[#111827] shadow-inner">
                     {previewExt === 'pdf' ? (
                       <iframe src={previewUrl} className="w-full h-[65vh] border-0" />
                     ) : (
-                      <img src={previewUrl || undefined} alt={previewName || 'Archivo'} className="w-full h-[65vh] object-contain bg-slate-950" />
+                      <img src={previewUrl || undefined} alt={previewName || 'Archivo'} className="w-full h-[65vh] object-contain bg-[#111827]" />
                     )}
                   </div>
                 </div>
               ) : modalFiles.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 text-sm bg-[#121c33]/40 border border-slate-800 rounded-2xl">
+                <div className="text-center py-8 text-slate-400 text-sm bg-[#1F2937]/40 border border-[#374151] rounded-2xl">
                   No hay archivos registrados en el historial para esta tarea.
                 </div>
               ) : (
@@ -3997,7 +3997,7 @@ export default function Dashboard() {
                   {modalFiles.map((f: any) => {
                     const fileName = (f.path || '').split('/').pop();
                     return (
-                      <div key={f.id} className="flex items-center justify-between bg-[#121c33] border border-slate-800/90 rounded-2xl p-3.5 hover:border-slate-700 transition-all">
+                      <div key={f.id} className="flex items-center justify-between bg-[#1F2937] border border-[#374151] rounded-2xl p-3.5 hover:border-slate-700 transition-all">
                         <div className="min-w-0 pr-3">
                           <div className="font-bold text-sm text-white select-text truncate" title={f.originalName}>
                             {f.originalName}
@@ -4049,7 +4049,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-55 flex items-center justify-center p-4">
           <div 
             onClick={() => setConfirmDeleteId(null)}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" 
+            className="absolute inset-0 bg-[#111827]/60 backdrop-blur-xs transition-opacity" 
           />
           <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-md p-6.5 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex flex-col items-center text-center">
@@ -4086,7 +4086,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-55 flex items-center justify-center p-4">
           <div 
             onClick={() => setConfirmDeleteRespId(null)}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" 
+            className="absolute inset-0 bg-[#111827]/60 backdrop-blur-xs transition-opacity" 
           />
           <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-md p-6.5 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex flex-col items-center text-center">

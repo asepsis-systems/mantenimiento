@@ -44,7 +44,7 @@ export const TaskStatus: React.FC<TaskStatusProps> = ({ tarea, onToggleStatus, i
             className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border text-[10px] font-bold tracking-wide transition-all active:scale-[0.97] ${
               isHecho
                 ? 'bg-emerald-600/25 border-emerald-500/40 text-emerald-400 ring-2 ring-emerald-500/10'
-                : 'bg-slate-900/40 border-white/5 text-slate-500 hover:bg-slate-800/80 hover:text-slate-300 disabled:opacity-50'
+                : 'bg-[#1F2937]/40 border-white/5 text-slate-500 hover:bg-slate-800/80 hover:text-slate-300 disabled:opacity-50'
             }`}
           >
             <span>✓ HECHO</span>
@@ -58,7 +58,7 @@ export const TaskStatus: React.FC<TaskStatusProps> = ({ tarea, onToggleStatus, i
             className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border text-[10px] font-bold tracking-wide transition-all active:scale-[0.97] ${
               !isHecho
                 ? 'bg-amber-600/25 border-amber-500/40 text-amber-400 ring-2 ring-amber-500/10'
-                : 'bg-slate-900/40 border-white/5 text-slate-500 hover:bg-slate-800/80 hover:text-slate-300 disabled:opacity-50'
+                : 'bg-[#1F2937]/40 border-white/5 text-slate-500 hover:bg-slate-800/80 hover:text-slate-300 disabled:opacity-50'
             }`}
           >
             <span>○ PENDIENTE</span>

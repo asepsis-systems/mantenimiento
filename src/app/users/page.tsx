@@ -240,7 +240,7 @@ export default function UserManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080d1a] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#111827] flex flex-col text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
       {/* Top Navbar */}
       <MtoTopNavbar
         user={currentUser}
@@ -260,7 +260,7 @@ export default function UserManagement() {
         />
 
         {/* Content Area */}
-        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 min-w-0 bg-[#111827] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
@@ -296,10 +296,10 @@ export default function UserManagement() {
           )}
 
           {/* Users Table */}
-          <div className="bg-[#0b0f19] rounded-2xl border border-[#1e293b] shadow-sm overflow-hidden">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left text-slate-300">
-                <thead className="bg-[#0d1324]/80 text-slate-400 text-[11px] uppercase font-bold border-b border-[#1e293b]">
+                <thead className="bg-[#0d1324]/80 text-slate-400 text-[11px] uppercase font-bold border-b border-[#374151]">
                   <tr>
                     <th className="py-4 px-6">Nombre</th>
                     <th className="py-4 px-6">Usuario</th>
@@ -307,9 +307,9 @@ export default function UserManagement() {
                     <th className="py-4 px-6 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1e293b]/60">
+                <tbody className="divide-y divide-[#374151]/60">
                   {users.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#121c33]/40 transition-colors">
+                    <tr key={u.id} className="hover:bg-[#1F2937]/40 transition-colors">
                       <td className="py-4 px-6 font-bold text-white text-sm">{u.name}</td>
                       <td className="py-4 px-6 font-mono text-cyan-400 text-xs">@{u.username}</td>
                       <td className="py-4 px-6">
@@ -353,8 +353,8 @@ export default function UserManagement() {
 
       {/* CREATE/EDIT MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-slate-900 rounded-3xl border border-white/10 shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-[#111827]/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#1F2937] rounded-3xl border border-white/10 shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="py-4.5 px-6 border-b border-white/5 flex items-center justify-between">
               <h3 className="font-bold text-white text-base tracking-wide uppercase">
@@ -390,7 +390,7 @@ export default function UserManagement() {
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     disabled={modalLoading}
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                     required
                   />
                 </div>
@@ -409,7 +409,7 @@ export default function UserManagement() {
                     value={formUsername}
                     onChange={(e) => setFormUsername(e.target.value)}
                     disabled={modalLoading}
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 pl-9 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 pl-9 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                     required
                   />
                 </div>
@@ -430,7 +430,7 @@ export default function UserManagement() {
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
                     disabled={modalLoading}
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                     required={modalMode === 'create'}
                   />
                 </div>
@@ -447,7 +447,7 @@ export default function UserManagement() {
                     value={formRole}
                     onChange={(e) => setFormRole(e.target.value)}
                     disabled={modalLoading || (editingUserId === currentUser?.id && formRole !== 'ADMIN')}
-                    className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
+                    className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   >
                     <option value="CREATOR">Técnico / Editor (puede crear y modificar reportes)</option>
                     <option value="VIEWER">Supervisor / Lector (solo puede visualizar y exportar)</option>
