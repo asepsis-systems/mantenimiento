@@ -19,11 +19,16 @@ function addMonths(dateStr: string, months: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+let lastAutoGenCheck = 0;
+
 export async function GET(request: NextRequest) {
   try {
-    // Rutina inteligente de comprobación de tareas recurrentes vencidas
-    try {
-      const today = new Date().toISOString().split('T')[0];
+    // Rutina inteligente de comprobación de tareas recurrentes vencidas (máximo 1 vez cada 5 minutos para respuesta instantánea)
+    const nowMs = Date.now();
+    if (nowMs - lastAutoGenCheck > 5 * 60 * 1000) {
+      lastAutoGenCheck = nowMs;
+      try {
+        const today = new Date().toISOString().split('T')[0];
       // Buscar todas las tareas culminadas recurrentes con proximaEjecucion <= hoy
       const overdueRecurrentTareas = await db.tarea.findMany({
         where: {
@@ -79,8 +84,9 @@ export async function GET(request: NextRequest) {
           });
         }
       }
-    } catch (autoGenError) {
-      console.error('Error in task auto-generation routine:', autoGenError);
+      } catch (autoGenError) {
+        console.error('Error in task auto-generation routine:', autoGenError);
+      }
     }
 
     const tareas = await db.tarea.findMany({

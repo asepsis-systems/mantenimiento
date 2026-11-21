@@ -29,7 +29,14 @@ import {
   Check,
   X,
   Clock,
-  LayoutDashboard
+  LayoutDashboard,
+  Eye,
+  Paperclip,
+  SlidersHorizontal,
+  FileText,
+  Download,
+  Wrench,
+  MapPin
 } from 'lucide-react';
 
 import { TaskModal } from '@/components/TaskModal';
@@ -37,6 +44,7 @@ import { TaskForm } from '@/components/TaskForm';
 import MtoTopNavbar from '@/components/MtoTopNavbar';
 import MtoSidebar from '@/components/MtoSidebar';
 import MtoLoadingScreen from '@/components/MtoLoadingScreen';
+import MtoIncidenciasSection, { IncidenciaMto } from '@/components/MtoIncidenciasSection';
 
 interface User {
   id: string;
@@ -115,6 +123,8 @@ export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [responsables, setResponsables] = useState<Responsable[]>([]);
+  const [incidencias, setIncidencias] = useState<IncidenciaMto[]>([]);
+  const [derivedTaskPrefill, setDerivedTaskPrefill] = useState<any | null>(null);
   
   // Loading & Feedback states
   const [loading, setLoading] = useState(true);
@@ -178,14 +188,22 @@ export default function Dashboard() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDIENTE' | 'EN_PROCESO' | 'CULMINADO'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDIENTE' | 'EN_PROCESO' | 'ENVEJECIDAS' | 'CULMINADO'>('ALL');
   const [quickRange, setQuickRange] = useState<string>('ALL');
 
-  // Date Filter Popover State
+  // Date Filter & More Filters Popover States
   const [isDatePopoverOpen, setIsDatePopoverOpen] = useState(false);
   const [tempFromDate, setTempFromDate] = useState('');
   const [tempToDate, setTempToDate] = useState('');
   const datePopoverRef = useRef<HTMLDivElement>(null);
+  const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
+  const moreFiltersRef = useRef<HTMLDivElement>(null);
+
+  // Side Detail Drawer State (2nd image layout)
+  const [selectedDetailTaskId, setSelectedDetailTaskId] = useState<string | null>(null);
+  const [drawerFiles, setDrawerFiles] = useState<any[]>([]);
+  const [drawerLoadingFiles, setDrawerLoadingFiles] = useState(false);
+  const [showPulsePanel, setShowPulsePanel] = useState(true);
 
   // Sorting
   const [sortField, setSortField] = useState<'fecha' | 'responsable' | 'equipo' | 'estado' | 'cantidad'>('fecha');
@@ -197,7 +215,7 @@ export default function Dashboard() {
   const [isPremiumDarkMode, setIsPremiumDarkMode] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'tareas'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'tareas' | 'incidencias'>('dashboard');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -206,22 +224,26 @@ export default function Dashboard() {
 
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
-      if (tabParam === 'tareas' || tabParam === 'dashboard') {
-        setActiveTab(tabParam as 'dashboard' | 'tareas');
+      if (tabParam === 'tareas' || tabParam === 'dashboard' || tabParam === 'incidencias') {
+        setActiveTab(tabParam as 'dashboard' | 'tareas' | 'incidencias');
       } else {
         const savedTab = localStorage.getItem('mto_active_tab');
-        if (savedTab === 'tareas' || savedTab === 'dashboard') {
-          setActiveTab(savedTab as 'dashboard' | 'tareas');
+        if (savedTab === 'tareas' || savedTab === 'dashboard' || savedTab === 'incidencias') {
+          setActiveTab(savedTab as 'dashboard' | 'tareas' | 'incidencias');
         }
       }
     }
   }, []);
 
-  const handleTabChange = (tab: 'dashboard' | 'tareas') => {
+  const handleTabChange = (tab: 'dashboard' | 'tareas' | 'incidencias') => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       localStorage.setItem('mto_active_tab', tab);
-      window.history.replaceState(null, '', tab === 'tareas' ? '/?tab=tareas' : '/?tab=dashboard');
+      window.history.replaceState(
+        null,
+        '',
+        tab === 'tareas' ? '/?tab=tareas' : tab === 'incidencias' ? '/?tab=incidencias' : '/?tab=dashboard'
+      );
     }
   };
 
@@ -306,24 +328,43 @@ export default function Dashboard() {
     };
   }, []);
 
-  // Fetch initial data
+  // Fetch initial data (all in parallel + instant sessionStorage cache for 0ms section transitions)
   const fetchData = async () => {
     try {
-      const meRes = await fetch('/api/auth/me');
+      if (typeof window !== 'undefined') {
+        const cached = sessionStorage.getItem('mto_home_cache_v1');
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (parsed.user) setUser(parsed.user);
+            if (Array.isArray(parsed.tareas)) setTareas(parsed.tareas);
+            if (Array.isArray(parsed.responsables)) setResponsables(parsed.responsables);
+            if (Array.isArray(parsed.incidencias)) setIncidencias(parsed.incidencias);
+            setLoading(false);
+          } catch {}
+        }
+      }
+
+      const [meRes, tareasRes, respRes, incRes] = await Promise.all([
+        fetch('/api/auth/me'),
+        fetch('/api/tareas'),
+        fetch('/api/responsables'),
+        fetch('/api/incidencias')
+      ]);
+
       if (!meRes.ok) {
         router.push('/login');
         return;
       }
-      const meData = await meRes.json();
-      setUser(meData.user);
 
-      const [tareasRes, respRes] = await Promise.all([
-        fetch('/api/tareas'),
-        fetch('/api/responsables')
+      const [meData, tareasData, respData, incData] = await Promise.all([
+        meRes.json(),
+        tareasRes.json(),
+        respRes.json(),
+        incRes.json().catch(() => ({ success: false, incidencias: [] }))
       ]);
 
-      const tareasData = await tareasRes.json();
-      const respData = await respRes.json();
+      setUser(meData.user);
 
       if (tareasData.success) {
         setTareas(tareasData.tareas);
@@ -336,10 +377,40 @@ export default function Dashboard() {
       } else {
         setError(respData.error || 'Error al cargar responsables');
       }
+
+      if (incData.success) {
+        setIncidencias(incData.incidencias || []);
+      }
+
+      if (typeof window !== 'undefined' && tareasData.success) {
+        try {
+          sessionStorage.setItem(
+            'mto_home_cache_v1',
+            JSON.stringify({
+              user: meData.user,
+              tareas: tareasData.tareas,
+              responsables: respData.responsables || [],
+              incidencias: incData.incidencias || []
+            })
+          );
+        } catch {}
+      }
     } catch (err) {
       setError('Error de comunicación con el servidor');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchIncidencias = async () => {
+    try {
+      const res = await fetch('/api/incidencias');
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setIncidencias(data.incidencias || []);
+      }
+    } catch (err) {
+      console.error('Error fetching incidencias:', err);
     }
   };
 
@@ -573,6 +644,7 @@ export default function Dashboard() {
         if (res.ok && data.success) {
           setTareas(prev => [data.tarea, ...prev]);
           setIsTaskModalOpen(false);
+          setDerivedTaskPrefill(null);
           showFeedback('success', 'Tarea creada con éxito.');
           await fetchResponsables();
         } else {
@@ -658,6 +730,9 @@ export default function Dashboard() {
       const data = await res.json();
       if (res.ok && data.success) {
         setTareas(prev => prev.map(t => t.id === multiUploadTaskId ? data.tarea : t));
+      }
+      if (selectedDetailTaskId === multiUploadTaskId) {
+        await handleSelectDetailTask(multiUploadTaskId);
       }
 
       showFeedback('success', 'Todos los archivos han sido cargados.');
@@ -748,22 +823,49 @@ export default function Dashboard() {
   // Reset pagination to page 1 whenever any filter parameter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [fromDate, toDate, searchTerm, selectedEquipoFilter, pageSize]);
+  }, [fromDate, toDate, searchTerm, selectedEquipoFilter, selectedSedeFilter, selectedTipoFilter, selectedDocFilter, selectedFrecuenciaFilter, statusFilter, quickRange, pageSize]);
 
-  // Close date popover on click outside
+  // Close date popover and more filters popover on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (datePopoverRef.current && !datePopoverRef.current.contains(event.target as Node)) {
         setIsDatePopoverOpen(false);
       }
+      if (moreFiltersRef.current && !moreFiltersRef.current.contains(event.target as Node)) {
+        setIsMoreFiltersOpen(false);
+      }
     };
-    if (isDatePopoverOpen) {
+    if (isDatePopoverOpen || isMoreFiltersOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isDatePopoverOpen]);
+  }, [isDatePopoverOpen, isMoreFiltersOpen]);
+
+  // Open Detail Drawer & fetch attached files
+  const handleSelectDetailTask = async (taskId: string | null) => {
+    if (!taskId) {
+      setSelectedDetailTaskId(null);
+      setDrawerFiles([]);
+      return;
+    }
+    setSelectedDetailTaskId(taskId);
+    setDrawerLoadingFiles(true);
+    try {
+      const res = await fetch(`/api/tareas/archivo?id=${encodeURIComponent(taskId)}&list=true`);
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDrawerFiles(data.files || []);
+      } else {
+        setDrawerFiles([]);
+      }
+    } catch {
+      setDrawerFiles([]);
+    } finally {
+      setDrawerLoadingFiles(false);
+    }
+  };
 
   // Extract task date in YYYY-MM-DD format
   const getTaskDate = (t: Tarea) => {
@@ -1057,7 +1159,25 @@ export default function Dashboard() {
   const totalCount = tareas.length;
   const pendientesCount = tareas.filter(t => t.estado === 'PENDIENTE').length;
   const enProcesoCount = tareas.filter(t => t.estado === 'EN_PROCESO').length;
+  const envejecidasCount = tareas.filter(t => isTaskDelayed(t)).length;
   const culminadasCount = tareas.filter(t => t.estado === 'CULMINADO' || t.estado === 'HECHO').length;
+
+  // Dynamic tab counters based on current search/sede/extra filters (excluding statusFilter)
+  const tabAllCount = filteredTareas.length;
+  const tabPendientesCount = filteredTareas.filter(t => t.estado === 'PENDIENTE').length;
+  const tabEnProcesoCount = filteredTareas.filter(t => t.estado === 'EN_PROCESO').length;
+  const tabEnvejecidasCount = filteredTareas.filter(t => isTaskDelayed(t)).length;
+  const tabCulminadasCount = filteredTareas.filter(t => t.estado === 'CULMINADO' || t.estado === 'HECHO').length;
+
+  // Extra filters count for "Más Filtros (N)" badge
+  const extraFiltersCount = [
+    selectedTipoFilter,
+    selectedDocFilter !== 'ALL' ? selectedDocFilter : null,
+    selectedFrecuenciaFilter,
+    quickRange !== 'ALL' ? quickRange : null,
+    selectedEquipoFilter,
+    selectedResponsableFilter
+  ].filter(Boolean).length;
 
   // CMMS KPI Counters (calculated over the entire dataset to support arbitrary task years and stay stable)
   const conDocsProximosCount = tareas.filter(t => t.certificadoPath).length;
@@ -1070,6 +1190,7 @@ export default function Dashboard() {
     if (statusFilter === 'ALL') return true;
     if (statusFilter === 'PENDIENTE') return t.estado === 'PENDIENTE';
     if (statusFilter === 'EN_PROCESO') return t.estado === 'EN_PROCESO';
+    if (statusFilter === 'ENVEJECIDAS') return isTaskDelayed(t);
     if (statusFilter === 'CULMINADO') return t.estado === 'CULMINADO' || t.estado === 'HECHO';
     return true;
   });
@@ -1164,10 +1285,12 @@ export default function Dashboard() {
   const computedItemNumbers = getStableItemNumbers();
 
   // Pagination slicing
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const filteredTotalCount = sortedTareas.length;
+  const totalPages = Math.max(1, Math.ceil(filteredTotalCount / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, totalCount);
+  const endIndex = Math.min(startIndex + pageSize, filteredTotalCount);
   const paginatedTareas = sortedTareas.slice(startIndex, endIndex);
+  const selectedDetailTask = selectedDetailTaskId ? tareas.find(t => t.id === selectedDetailTaskId) || null : null;
 
   // Trigger search trigger visual feedback
   const handleSearchTrigger = () => {
@@ -1799,10 +1922,10 @@ export default function Dashboard() {
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 min-w-0 bg-[#080d1a] overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
 
-          {/* Section Navigation Tabs: Dashboard vs Tareas de Planta */}
-          <div className="flex items-center gap-2 mb-6 p-1.5 bg-[#0b1120] border border-slate-800/80 rounded-2xl w-fit shadow-md">
+          {/* Top Pill Navigation Bar: Dashboard | Tareas de Planta | Incidencias de Planta */}
+          <div className="flex flex-wrap items-center gap-2 mb-5 p-1.5 bg-[#0b1120] border border-slate-800/80 rounded-2xl w-fit shadow-md">
             <button
               type="button"
               onClick={() => handleTabChange('dashboard')}
@@ -1831,6 +1954,26 @@ export default function Dashboard() {
                 activeTab === 'tareas' ? 'bg-white/20 text-white' : 'bg-slate-800 text-cyan-400 border border-slate-700'
               }`}>
                 {totalCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleTabChange('incidencias')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'incidencias'
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20 font-extrabold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121c33]/70'
+              }`}
+            >
+              <AlertTriangle className={`w-4 h-4 ${activeTab === 'incidencias' ? 'text-slate-950' : 'text-amber-400'}`} />
+              <span>Incidencias de Planta</span>
+              <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                activeTab === 'incidencias'
+                  ? 'bg-slate-950/25 text-slate-950'
+                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+              }`}>
+                {incidencias.filter((i) => i.estado !== 'CERRADA').length}
               </span>
             </button>
           </div>
@@ -2153,1186 +2296,1401 @@ export default function Dashboard() {
                 </button>
               </div>
             </div>
+          ) : activeTab === 'incidencias' ? (
+            <MtoIncidenciasSection
+              incidencias={incidencias}
+              equiposCatalogo={equipoOptions}
+              responsablesCatalogo={responsables.map((r) => r.nombre)}
+              globalSedeFilter={selectedSedeFilter}
+              onGlobalSedeChange={(sede) => {
+                setSelectedSedeFilter(sede);
+                setCurrentPage(1);
+                handleSearchTrigger();
+              }}
+              onRefreshIncidencias={fetchIncidencias}
+              onNavigateToEquipoInTareas={(equipoName, sedeName) => {
+                setSelectedEquipoFilter(equipoName);
+                if (sedeName) setSelectedSedeFilter(sedeName);
+                handleTabChange('tareas');
+              }}
+              onDerivarATareaCorrectiva={(inc) => {
+                setEditingTask(null);
+                setDerivedTaskPrefill({
+                  responsable: inc.responsable || '',
+                  descripcion:
+                    inc.accionesCorrectivas ||
+                    inc.accionesInmediatas ||
+                    `Atención correctiva derivada de incidencia ${inc.codigo}: ${inc.ocurrencia}`,
+                  estado: 'PENDIENTE',
+                  itemNumber: '',
+                  fecha: inc.fecha || todayStr,
+                  equipo: inc.equipo || '',
+                  sede: inc.sede || 'Lima',
+                  falla: `[${inc.codigo}] ${inc.ocurrencia}`,
+                  tipo: 'CORRECTIVO',
+                  repuestos: '',
+                  cantidad: '',
+                  frecuenciaMeses: null,
+                  esRecurrente: false
+                });
+                setIsTaskModalOpen(true);
+              }}
+              showFeedback={showFeedback}
+              isViewer={isViewer}
+              currentUserName={user?.name || user?.username || ''}
+            />
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Header for Tareas de Planta */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
                     <ClipboardList className="w-7 h-7 text-cyan-400" />
                     <span>Tareas de Planta</span>
                   </h2>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Supervisión, filtros avanzados y control de actividades mecánicas de planta.
-                  </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="bg-[#121c33] border border-slate-700/60 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-medium">
-                    {totalCount} registros totales
+                  {isTableLoading && <Loader2 className="animate-spin h-4 w-4 text-cyan-400 shrink-0" />}
+                  {!selectedDetailTask && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPulsePanel(prev => !prev)}
+                      className={`hidden xl:inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
+                        showPulsePanel && sidebarCollapsed
+                          ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
+                          : 'bg-[#0f182d] hover:bg-[#15223e] border-slate-800 text-slate-400 hover:text-slate-200'
+                      }`}
+                      title={showPulsePanel ? 'Ocultar Pulso Operativo' : 'Mostrar Pulso Operativo'}
+                    >
+                      <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
+                      <span>Pulso Operativo</span>
+                    </button>
+                  )}
+                  <span className="bg-[#0f182d] border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-400 font-semibold">
+                    Mostrando <span className="text-slate-200 font-bold">{filteredTotalCount > 0 ? startIndex + 1 : 0}–{endIndex}</span> de <span className="text-sky-400 font-bold">{filteredTotalCount}</span>
                   </span>
                 </div>
               </div>
-          {/* --- MAIN MODERN DATA GRID CONTAINER --- */}
-        <section className={`rounded-2xl border transition-all duration-300 relative shadow-sm ${
-          isPremiumDarkMode 
-            ? 'bg-[#0b0f19] border-[#1e293b]' 
-            : 'bg-white border-slate-200'
-        }`}>
-          
-          {/* TABLE HEADER & RECORD COUNTER */}
-          <div className={`px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-2xl transition-colors duration-300 ${
-            isPremiumDarkMode 
-              ? 'border-[#1e293b] bg-[#0d1324]/60' 
-              : 'border-slate-100 bg-slate-50/50'
-          }`}>
-            <div className="flex items-center gap-3">
-              <h3 className={`font-extrabold text-base transition-colors duration-300 ${
-                isPremiumDarkMode ? 'text-slate-100' : 'text-slate-900'
-              }`}>Listado de Tareas de Planta</h3>
-              
-              {isTableLoading && <Loader2 className="animate-spin h-4 w-4 text-cyan-400 shrink-0" />}
-            </div>
 
-            <div className={`text-xs font-semibold transition-colors duration-300 ${
-              isPremiumDarkMode ? 'text-slate-400' : 'text-slate-500'
-            }`}>
-              Mostrando <span className={isPremiumDarkMode ? 'text-slate-200' : 'text-slate-800'}>{totalCount > 0 ? startIndex + 1 : 0}</span> al <span className={isPremiumDarkMode ? 'text-slate-200' : 'text-slate-800'}>{endIndex}</span> de <span className={`${isPremiumDarkMode ? 'text-sky-400' : 'text-brand-600'} font-bold`}>{totalCount}</span> registros
-            </div>
-          </div>
+              {/* --- STATUS QUICK TABS BAR (2nd Image Visual Focus) --- */}
+              <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-800/90 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'ALL', label: 'Todas', count: tabAllCount, badgeColor: 'text-sky-400' },
+                  { id: 'PENDIENTE', label: 'Pendientes', count: tabPendientesCount, badgeColor: 'text-rose-400' },
+                  { id: 'EN_PROCESO', label: 'En proceso', count: tabEnProcesoCount, badgeColor: 'text-amber-400' },
+                  { id: 'ENVEJECIDAS', label: 'Envejecidas', count: tabEnvejecidasCount, badgeColor: 'text-rose-400' },
+                  { id: 'CULMINADO', label: 'Completadas', count: tabCulminadasCount, badgeColor: 'text-emerald-400' },
+                ].map((tab) => {
+                  const isActive = statusFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(tab.id as any);
+                        setCurrentPage(1);
+                        handleSearchTrigger();
+                      }}
+                      className={`relative px-3.5 py-2.5 text-xs sm:text-[13px] font-bold transition-all whitespace-nowrap cursor-pointer select-none flex items-center gap-1.5 rounded-t-xl ${
+                        isActive
+                          ? 'text-sky-400 bg-sky-500/[0.07]'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span className={`text-xs font-extrabold ${isActive ? 'text-sky-300' : 'text-slate-500'}`}>
+                        ({tab.count})
+                      </span>
+                      {isActive && (
+                        <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-sky-400 to-blue-500 rounded-full shadow-[0_0_10px_rgba(56,189,248,0.6)]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* UNIFIED TOOLBAR: BÚSQUEDA + FILTRAR FECHAS + FILTROS DESPLEGABLES + EXPORTAR */}
-          <div className={`px-5 py-3 border-b flex flex-wrap items-center gap-2.5 transition-colors duration-300 ${
-            isPremiumDarkMode 
-              ? 'bg-[#0f172a]/50 border-[#1e293b]' 
-              : 'bg-white border-slate-100'
-          }`}>
-            {/* Quick Multi-column Search */}
-            <div className="relative min-w-[200px] flex-1 max-w-xs sm:max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); handleSearchTrigger(); }}
-                placeholder="Responsable, equipo, falla, descripción..."
-                className="w-full bg-[#131d33] hover:bg-[#182544] border border-slate-700/80 rounded-xl py-2 px-3 pl-9 pr-8 text-xs font-semibold text-slate-200 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 transition-all placeholder-slate-500"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => { setSearchTerm(''); handleSearchTrigger(); }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded transition-colors cursor-pointer"
-                  title="Borrar texto"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+              {/* --- MASTER-DETAIL FLEX CONTAINER (Table + Right Detail Panel) --- */}
+              <div className="flex flex-col lg:flex-row gap-4 items-start">
 
-            {/* Botón Popover: Filtrar Fechas */}
-            <div className="relative" ref={datePopoverRef}>
-              <button
-                type="button"
-                onClick={handleOpenDatePopover}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all select-none cursor-pointer whitespace-nowrap ${
-                  fromDate || toDate
-                    ? 'bg-blue-600/20 border-blue-500/70 text-blue-300 shadow-sm shadow-blue-500/10'
-                    : 'bg-[#131d33] hover:bg-[#182544] border-slate-700/80 text-slate-300 hover:text-white'
-                }`}
-              >
-                <Calendar className={`w-3.5 h-3.5 ${fromDate || toDate ? 'text-blue-400' : 'text-slate-400'}`} />
-                <span>Filtrar Fechas</span>
-                {(fromDate || toDate) && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-md bg-blue-500/30 border border-blue-400/40 text-[10px] text-blue-200 font-mono font-medium">
-                    {fromDate && toDate
-                      ? `${formatSmallDate(fromDate)} - ${formatSmallDate(toDate)}`
-                      : fromDate
-                      ? `Desde ${formatSmallDate(fromDate)}`
-                      : `Hasta ${formatSmallDate(toDate)}`}
-                  </span>
-                )}
-              </button>
+                {/* --- LEFT: MAIN DATA GRID CARD --- */}
+                <section className={`flex-1 min-w-0 w-full rounded-2xl border transition-all duration-300 relative shadow-lg ${
+                  isPremiumDarkMode 
+                    ? 'bg-[#0b101e] border-[#1b263b]' 
+                    : 'bg-white border-slate-200'
+                }`}>
 
-              {/* Popover Floating Menu */}
-              {isDatePopoverOpen && (
-                <div className="absolute top-full mt-2 left-0 z-50 w-72 sm:w-80 bg-[#0e1726] border border-slate-700/80 rounded-2xl shadow-2xl shadow-black/80 p-4 sm:p-5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-                  <h4 className="text-sm font-bold text-white mb-3">Rango de fechas</h4>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-400 block mb-1.5">Desde</label>
-                      <input
-                        type="date"
-                        value={tempFromDate}
-                        onChange={(e) => setTempFromDate(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
-                        className="w-full bg-[#131d33] hover:bg-[#16223b] border border-slate-700/80 rounded-xl py-2 px-3 text-xs sm:text-sm font-medium text-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all cursor-pointer [color-scheme:dark]"
-                      />
+                  {/* STREAMLINED FILTER BAR (Search + Date + Sede + Más Filtros + Export) */}
+                  <div className="p-3.5 sm:px-5 border-b border-[#1b263b] bg-[#0d1426]/80 rounded-t-2xl space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {/* Quick Search */}
+                      <div className="relative min-w-[210px] flex-1 max-w-xs">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={searchTerm}
+                          onChange={(e) => { setSearchTerm(e.target.value); handleSearchTrigger(); }}
+                          placeholder="Buscar por resp., equipo, actividad..."
+                          className="w-full bg-[#111a2e] hover:bg-[#152038] border border-slate-700/80 rounded-xl py-2 pl-9 pr-8 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/30 transition-all placeholder-slate-500"
+                        />
+                        {searchTerm && (
+                          <button
+                            type="button"
+                            onClick={() => { setSearchTerm(''); handleSearchTrigger(); }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded transition-colors cursor-pointer"
+                            title="Borrar búsqueda"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Botón Popover: Filtrar Fechas */}
+                      <div className="relative" ref={datePopoverRef}>
+                        <button
+                          type="button"
+                          onClick={handleOpenDatePopover}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all select-none cursor-pointer whitespace-nowrap ${
+                            fromDate || toDate
+                              ? 'bg-sky-500/15 border-sky-500/60 text-sky-300 shadow-sm shadow-sky-500/10'
+                              : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <Calendar className={`w-3.5 h-3.5 ${fromDate || toDate ? 'text-sky-400' : 'text-slate-400'}`} />
+                          <span>Filtrar fechas</span>
+                          {(fromDate || toDate) && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-sky-500/25 border border-sky-400/30 text-[10px] text-sky-200 font-mono">
+                              {fromDate && toDate
+                                ? `${formatSmallDate(fromDate)} - ${formatSmallDate(toDate)}`
+                                : fromDate
+                                ? `Desde ${formatSmallDate(fromDate)}`
+                                : `Hasta ${formatSmallDate(toDate)}`}
+                            </span>
+                          )}
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                        </button>
+
+                        {isDatePopoverOpen && (
+                          <div className="absolute top-full mt-2 left-0 z-50 w-72 sm:w-80 bg-[#0e1729] border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/80 p-4 sm:p-5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">Rango de fechas</h4>
+                            <div className="space-y-3">
+                              <div>
+                                <label className="text-xs font-semibold text-slate-400 block mb-1">Desde</label>
+                                <input
+                                  type="date"
+                                  value={tempFromDate}
+                                  onChange={(e) => setTempFromDate(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
+                                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-slate-400 block mb-1">Hasta</label>
+                                <input
+                                  type="date"
+                                  value={tempToDate}
+                                  onChange={(e) => setTempToDate(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
+                                  className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl py-2 px-3 text-xs font-medium text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                                />
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between mt-4 pt-2.5 border-t border-slate-800">
+                              <button
+                                type="button"
+                                onClick={handleClearDateFilter}
+                                className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Limpiar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleApplyDateFilter}
+                                className="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-lg shadow-sky-600/30 cursor-pointer"
+                              >
+                                Aplicar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Sede Filter */}
+                      <select
+                        value={selectedSedeFilter ?? ''}
+                        onChange={(e) => { setSelectedSedeFilter(e.target.value === '' ? null : e.target.value as any); handleSearchTrigger(); }}
+                        className={`text-xs font-semibold rounded-xl px-3.5 py-2 border outline-none transition-all cursor-pointer ${
+                          selectedSedeFilter
+                            ? 'bg-sky-500/15 border-sky-500/60 text-sky-300'
+                            : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300'
+                        }`}
+                      >
+                        <option value="">Sede (Todas)</option>
+                        {SEDE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.shortLabel}>
+                            Sede: {opt.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Botón Popover: Más Filtros (4) */}
+                      <div className="relative" ref={moreFiltersRef}>
+                        <button
+                          type="button"
+                          onClick={() => setIsMoreFiltersOpen(prev => !prev)}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none ${
+                            extraFiltersCount > 0 || isMoreFiltersOpen
+                              ? 'bg-blue-600/20 border-sky-500/60 text-sky-300 shadow-sm shadow-sky-500/10'
+                              : 'bg-[#111a2e] hover:bg-[#152038] border-slate-700/80 text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
+                          <span>Más Filtros</span>
+                          <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                            extraFiltersCount > 0 ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                          }`}>
+                            {extraFiltersCount > 0 ? extraFiltersCount : '4'}
+                          </span>
+                        </button>
+
+                        {isMoreFiltersOpen && (
+                          <div className="absolute top-full mt-2 left-0 sm:left-auto sm:right-0 z-50 w-72 sm:w-80 bg-[#0d1629] border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/80 p-4 space-y-3 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+                            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                              <span className="text-xs font-bold uppercase tracking-wider text-sky-400">Filtros Avanzados</span>
+                              {extraFiltersCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedTipoFilter(null);
+                                    setSelectedDocFilter('ALL');
+                                    setSelectedFrecuenciaFilter(null);
+                                    handleQuickRangeChange('ALL');
+                                    setSelectedEquipoFilter(null);
+                                    setSelectedResponsableFilter(null);
+                                  }}
+                                  className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
+                                >
+                                  Resetear
+                                </button>
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Tipo de Mantenimiento</label>
+                              <select
+                                value={selectedTipoFilter ?? ''}
+                                onChange={(e) => { setSelectedTipoFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
+                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                              >
+                                <option value="">Todos los tipos</option>
+                                {tipoOptions.map(t => (
+                                  <option key={t} value={t}>{t.toUpperCase()}</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Certificado / Documento</label>
+                              <select
+                                value={selectedDocFilter}
+                                onChange={(e) => { setSelectedDocFilter(e.target.value as any); handleSearchTrigger(); }}
+                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                              >
+                                <option value="ALL">Todos (Con y sin documento)</option>
+                                <option value="CON_DOC">Con Documento Adjunto</option>
+                                <option value="SIN_DOC">Sin Documento Adjunto</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Frecuencia</label>
+                              <select
+                                value={selectedFrecuenciaFilter ?? ''}
+                                onChange={(e) => { setSelectedFrecuenciaFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
+                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                              >
+                                <option value="">Todas las frecuencias</option>
+                                <option value="UNICA">Única</option>
+                                <option value="RECURRENTE">Recurrente</option>
+                                {frecuenciaOptions.map(f => (
+                                  <option key={f} value={f}>Cada {f} Meses</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Período Rápido</label>
+                              <select
+                                value={quickRange}
+                                onChange={(e) => handleQuickRangeChange(e.target.value)}
+                                className="w-full bg-[#131d33] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
+                              >
+                                <option value="ALL">Cualquier período</option>
+                                <option value="ESTA_SEMANA">Esta Semana (Lun - Dom)</option>
+                                <option value="SEMANA_PASADA">Semana Pasada</option>
+                                <option value="ESTE_MES">Este Mes</option>
+                                <option value="MES_PASADO">Mes Pasado</option>
+                              </select>
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-800 flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setIsMoreFiltersOpen(false)}
+                                className="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
+                              >
+                                Listo
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Export & Reset Actions on the right */}
+                      <div className="flex items-center gap-2 ml-auto">
+                        <button
+                          type="button"
+                          onClick={handleExportTasksPDF}
+                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border bg-[#131d33] text-slate-200 border-slate-700/80 hover:bg-slate-800 hover:border-slate-600"
+                          title="Exportar vista actual a PDF"
+                        >
+                          <Download className="w-3.5 h-3.5 text-sky-400" />
+                          <span className="hidden sm:inline">PDF</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleExportTasksExcel}
+                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border bg-[#064e3b]/70 text-emerald-300 border-emerald-700/60 hover:bg-emerald-900/70"
+                          title="Exportar vista actual a Excel"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="hidden sm:inline">Excel</span>
+                        </button>
+
+                        {(fromDate || toDate || searchTerm || selectedEquipoFilter || selectedSedeFilter || selectedTipoFilter || selectedDocFilter !== 'ALL' || selectedFrecuenciaFilter || statusFilter !== 'ALL' || quickRange !== 'ALL') && (
+                          <button
+                            type="button"
+                            onClick={handleClearFilters}
+                            className="p-2 rounded-xl bg-[#131d33] hover:bg-rose-500/20 border border-slate-700/80 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 transition-all cursor-pointer"
+                            title="Limpiar todos los filtros"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="text-xs font-semibold text-slate-400 block mb-1.5">Hasta</label>
-                      <input
-                        type="date"
-                        value={tempToDate}
-                        onChange={(e) => setTempToDate(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') handleApplyDateFilter(); }}
-                        className="w-full bg-[#131d33] hover:bg-[#16223b] border border-slate-700/80 rounded-xl py-2 px-3 text-xs sm:text-sm font-medium text-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all cursor-pointer [color-scheme:dark]"
-                      />
+                    {/* Quick Sub-filter Pills (Tipo / Doc / Frecuencia / Período) - like 2nd Image */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !selectedTipoFilter ? 'PREVENTIVO' : selectedTipoFilter === 'PREVENTIVO' ? 'CORRECTIVO' : null;
+                          setSelectedTipoFilter(next);
+                          handleSearchTrigger();
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                          selectedTipoFilter
+                            ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
+                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                        }`}
+                      >
+                        Tipo{selectedTipoFilter ? `: ${selectedTipoFilter}` : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = selectedDocFilter === 'ALL' ? 'CON_DOC' : selectedDocFilter === 'CON_DOC' ? 'SIN_DOC' : 'ALL';
+                          setSelectedDocFilter(next);
+                          handleSearchTrigger();
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                          selectedDocFilter !== 'ALL'
+                            ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
+                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                        }`}
+                      >
+                        Doc{selectedDocFilter === 'CON_DOC' ? ': Con Adjunto' : selectedDocFilter === 'SIN_DOC' ? ': Sin Adjunto' : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !selectedFrecuenciaFilter ? '6' : selectedFrecuenciaFilter === '6' ? '12' : selectedFrecuenciaFilter === '12' ? 'UNICA' : null;
+                          setSelectedFrecuenciaFilter(next);
+                          handleSearchTrigger();
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                          selectedFrecuenciaFilter
+                            ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
+                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                        }`}
+                      >
+                        Frecuencia{selectedFrecuenciaFilter ? `: ${selectedFrecuenciaFilter === 'UNICA' ? 'Única' : `${selectedFrecuenciaFilter}M`}` : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = quickRange === 'ALL' ? 'ESTA_SEMANA' : quickRange === 'ESTA_SEMANA' ? 'ESTE_MES' : 'ALL';
+                          handleQuickRangeChange(next);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                          quickRange !== 'ALL'
+                            ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
+                            : 'bg-[#11192c] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                        }`}
+                      >
+                        Período{quickRange === 'ESTA_SEMANA' ? ': Esta Semana' : quickRange === 'ESTE_MES' ? ': Este Mes' : ''}
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between mt-4.5 pt-2 border-t border-slate-800">
-                    <button
-                      type="button"
-                      onClick={handleClearDateFilter}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer px-1 py-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Limpiar</span>
-                    </button>
+                  {/* --- DESKTOP CONSOLIDATED TABLE VIEW (No horizontal cutoff!) --- */}
+                  <div className="hidden lg:block overflow-x-auto overflow-y-auto min-h-[420px] max-h-[72vh] dark-scroll">
+                    <table className="w-full text-sm table-auto border-collapse">
+                      <thead className="sticky top-0 z-20 bg-[#0d1527] shadow-sm">
+                        <tr className="text-[11px] tracking-[0.14em] uppercase font-extrabold border-b border-slate-800 text-slate-300">
+                          <th className="px-3.5 py-3.5 text-center w-14">#</th>
+                          <th
+                            onClick={() => handleSort('responsable')}
+                            className="px-4 py-3.5 text-left w-36 cursor-pointer select-none hover:bg-white/5 transition-colors"
+                          >
+                            <span>Responsable</span>
+                          </th>
+                          <th
+                            onClick={() => handleSort('equipo')}
+                            className="px-4 py-3.5 text-left w-48 cursor-pointer select-none hover:bg-white/5 transition-colors"
+                          >
+                            <span>Equipo</span>
+                          </th>
+                          <th className="px-4 py-3.5 text-center w-28">Sede</th>
+                          <th className="px-4 py-3.5 text-left">Actividad</th>
+                          <th className="px-4 py-3.5 text-center w-40">Próx. Mant. / Fecha</th>
+                          <th className="px-4 py-3.5 text-center w-40">Certificado</th>
+                          <th
+                            onClick={() => handleSort('estado')}
+                            className="px-4 py-3.5 text-center w-36 cursor-pointer select-none hover:bg-white/5 transition-colors"
+                          >
+                            <span>Estado</span>
+                          </th>
+                          <th className="px-4 py-3.5 text-right w-28 pr-5">Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedTareas.length > 0 ? (
+                          paginatedTareas.map((t) => {
+                            const taskDate = getTaskDate(t);
+                            const isNewGroup = taskDate !== lastGroupDate;
+                            lastGroupDate = taskDate;
 
-                    <button
-                      type="button"
-                      onClick={handleApplyDateFilter}
-                      className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
-                    >
-                      Aplicar
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                            const itemIndex = computedItemNumbers[t.id] || t.itemNumber || 1;
+                            const delayed = isTaskDelayed(t);
+                            const isOverdue = t.estado !== 'CULMINADO' && t.estado !== 'HECHO' && t.fecha && getDaysDiff(todayStr, t.fecha) < 0;
+                            const isSelectedRow = selectedDetailTaskId === t.id;
+                            const hasDocs = Boolean(t.certificadoPath || (t as any).archivos?.length > 0);
+                            const docCount = (t as any).archivos?.length || (t.certificadoPath ? 1 : 0);
+                            const equiposList = (t.equipo || '-')
+                              .split('|')
+                              .map((s) => s.trim())
+                              .filter(Boolean);
 
-            {/* Dropdown Filters */}
-            <select
-              value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value as any); handleSearchTrigger(); }}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="ALL">ESTADO: TODOS</option>
-              <option value="PENDIENTE">PENDIENTE</option>
-              <option value="EN_PROCESO">EN PROCESO</option>
-              <option value="CULMINADO">CULMINADO</option>
-            </select>
+                            return (
+                              <>
+                                {/* Date Group Divider */}
+                                {isNewGroup && (
+                                  <tr key={`group-${taskDate}`} className="select-none">
+                                    <td colSpan={9} className="px-5 py-3 bg-[#0e182c]/90 border-y border-[#1b2842]">
+                                      <div className="flex items-center gap-2.5">
+                                        <Calendar className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <span className="text-[11px] font-extrabold tracking-[0.14em] uppercase text-slate-200">
+                                          {formatFriendlyDate(taskDate)}
+                                        </span>
+                                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300">
+                                          {sortedTareas.filter(x => getTaskDate(x) === taskDate).length} {sortedTareas.filter(x => getTaskDate(x) === taskDate).length === 1 ? 'Tarea' : 'Tareas'}
+                                        </span>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
 
-            <select
-              value={selectedSedeFilter ?? ''}
-              onChange={(e) => { setSelectedSedeFilter(e.target.value === '' ? null : e.target.value as any); handleSearchTrigger(); }}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="">SEDE: TODAS</option>
-              {SEDE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.shortLabel}>
-                  {opt.shortLabel.toUpperCase()}
-                </option>
-              ))}
-            </select>
+                                <tr
+                                  key={t.id}
+                                  onClick={() => handleSelectDetailTask(isSelectedRow ? null : t.id)}
+                                  className={`border-b border-[#182338] transition-all duration-150 cursor-pointer group/row ${
+                                    isSelectedRow
+                                      ? 'bg-[#142240] border-l-[3px] border-l-sky-400'
+                                      : isOverdue || delayed
+                                      ? 'bg-[#111629] hover:bg-[#152039] border-l-[3px] border-l-rose-500'
+                                      : 'bg-[#0b101e] hover:bg-[#121c33]'
+                                  }`}
+                                >
+                                  {/* 1. Item # + Warning icon */}
+                                  <td className="px-3 py-3.5 text-center align-middle select-none">
+                                    <div className="inline-flex items-center justify-center gap-1 font-bold text-xs text-slate-300">
+                                      {(isOverdue || delayed) && (
+                                        <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                      )}
+                                      <span>{itemIndex}</span>
+                                    </div>
+                                  </td>
 
-            <select
-              value={selectedTipoFilter ?? ''}
-              onChange={(e) => { setSelectedTipoFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="">TIPO: TODOS</option>
-              {tipoOptions.map(t => (
-                <option key={t} value={t}>{t.toUpperCase()}</option>
-              ))}
-            </select>
+                                  {/* 2. Responsable */}
+                                  <td className="px-4 py-3.5 align-middle">
+                                    <span className="text-[13px] font-semibold text-slate-200 block truncate max-w-[140px]" title={t.responsable}>
+                                      {t.responsable}
+                                    </span>
+                                  </td>
 
-            <select
-              value={selectedDocFilter}
-              onChange={(e) => { setSelectedDocFilter(e.target.value as any); handleSearchTrigger(); }}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="ALL">DOC: TODOS</option>
-              <option value="CON_DOC">CON DOCUMENTO</option>
-              <option value="SIN_DOC">SIN DOCUMENTO</option>
-            </select>
+                                  {/* 3. Equipo (with smart multi-equipo chips) */}
+                                  <td className="px-4 py-3.5 align-middle">
+                                    {equiposList.length > 1 ? (
+                                      <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                        {equiposList.map((eqName, eqIdx) => (
+                                          <span
+                                            key={eqIdx}
+                                            className="px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-sky-300 text-[10px] font-extrabold tracking-tight"
+                                          >
+                                            {eqName}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <span className="text-[13px] font-extrabold text-sky-400 tracking-wide leading-tight">
+                                        {equiposList[0] || '-'}
+                                      </span>
+                                    )}
+                                  </td>
 
-            <select
-              value={selectedFrecuenciaFilter ?? ''}
-              onChange={(e) => { setSelectedFrecuenciaFilter(e.target.value === '' ? null : e.target.value); handleSearchTrigger(); }}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="">FRECUENCIA: TODAS</option>
-              <option value="UNICA">ÚNICA</option>
-              <option value="RECURRENTE">RECURRENTE</option>
-              {frecuenciaOptions.map(f => (
-                <option key={f} value={f}>{f} MESES</option>
-              ))}
-            </select>
+                                  {/* 4. Sede (Separada en su propia columna) */}
+                                  <td className="px-4 py-3.5 text-center align-middle">
+                                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-[0.14em] bg-slate-800/90 border border-slate-700/80 text-slate-300">
+                                      {t.sede || 'LIMA'}
+                                    </span>
+                                  </td>
 
-            <select
-              value={quickRange}
-              onChange={(e) => handleQuickRangeChange(e.target.value)}
-              className={`text-[10px] font-bold rounded-xl px-2.5 py-2 border outline-none transition-all cursor-pointer ${
-                isPremiumDarkMode 
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-300 focus:border-sky-500/50' 
-                  : 'bg-slate-50 border-slate-200 text-slate-600 focus:border-brand-500/50'
-              }`}
-            >
-              <option value="ALL">PERÍODO: TODOS</option>
-              <option value="ESTA_SEMANA">ESTA SEMANA (LUN - DOM)</option>
-              <option value="SEMANA_PASADA">SEMANA PASADA</option>
-              <option value="ESTE_MES">ESTE MES</option>
-              <option value="MES_PASADO">MES PASADO</option>
-            </select>
+                                  {/* 5. Actividad + Meta subtitle */}
+                                  <td className="px-4 py-3.5 align-middle">
+                                    <div className="space-y-1.5 max-w-md">
+                                      <p className="text-[13px] font-medium text-slate-200 line-clamp-2 leading-snug">
+                                        {t.descripcion}
+                                      </p>
+                                      <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                                        {t.tipo && (
+                                          <span className={`font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                                            t.tipo.toUpperCase() === 'CORRECTIVO'
+                                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                                              : t.tipo.toUpperCase() === 'PREVENTIVO'
+                                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                              : 'bg-sky-500/10 border-sky-500/30 text-sky-400'
+                                          }`}>
+                                            {t.tipo}
+                                          </span>
+                                        )}
+                                        <span className="text-slate-400 font-semibold">
+                                          • {t.frecuenciaHrs ? `${t.frecuenciaHrs} Hrs` : t.frecuenciaMeses ? `${t.frecuenciaMeses}M` : 'Única'}
+                                        </span>
+                                        {t.falla && t.falla !== '-' && (
+                                          <span className="text-rose-400/90 font-medium truncate max-w-[200px]" title={`Falla: ${t.falla}`}>
+                                            • Falla: {t.falla}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </td>
 
-            {/* Acciones de exportación y reseteo a la derecha */}
-            <div className="flex items-center gap-2 ml-auto">
-              <button
-                type="button"
-                onClick={handleExportTasksPDF}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border ${
-                  isPremiumDarkMode 
-                    ? 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700' 
-                    : 'bg-white text-slate-700 border-slate-200 shadow-sm hover:bg-slate-50'
-                }`}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Exportar PDF</span>
-              </button>
+                                  {/* 6. Próx. Mantenimiento & Fecha Culminado */}
+                                  <td className="px-3 py-3.5 text-center align-middle select-none">
+                                    <div className="flex flex-col items-center justify-center gap-1">
+                                      {renderProximoBadge(t)}
+                                      <span className="text-[10px] text-slate-400 font-medium">
+                                        {t.fechaCulminado
+                                          ? `Culm: ${formatSmallDate(t.fechaCulminado)}`
+                                          : t.fecha
+                                          ? `Prog: ${formatSmallDate(t.fecha)}`
+                                          : 'Sin fecha culm.'}
+                                      </span>
+                                    </div>
+                                  </td>
 
-              <button
-                type="button"
-                onClick={handleExportTasksExcel}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition-all cursor-pointer border ${
-                  isPremiumDarkMode 
-                    ? 'bg-[#064e3b]/80 text-emerald-300 border-emerald-800/60 hover:bg-emerald-900/60 shadow-md' 
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-sm hover:bg-emerald-100'
-                }`}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                  <line x1="16" y1="13" x2="8" y2="13"/>
-                  <line x1="16" y1="17" x2="8" y2="17"/>
-                  <polyline points="10 9 9 9 8 9"/>
-                </svg>
-                <span>Exportar Excel</span>
-              </button>
+                                  {/* 7. Certificado */}
+                                  <td
+                                    className="px-3 py-3.5 text-center align-middle select-none"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="flex flex-col items-center justify-center">
+                                      {hasDocs ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => openFilesModal(t.id)}
+                                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-[10px] font-bold transition-all cursor-pointer"
+                                        >
+                                          <Paperclip className="w-3 h-3 text-sky-400" />
+                                          <span>Certificado ({docCount})</span>
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => openMultiUploadModal(t.id)}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#11192d] hover:bg-[#17233f] border border-dashed border-slate-700 hover:border-sky-500/40 text-slate-400 hover:text-sky-300 text-[10px] font-semibold transition-all cursor-pointer"
+                                        >
+                                          <Paperclip className="w-3 h-3" />
+                                          <span>Subir Certif.</span>
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
 
-              {(fromDate || toDate || searchTerm || selectedEquipoFilter || selectedSedeFilter || selectedTipoFilter || selectedDocFilter !== 'ALL' || selectedFrecuenciaFilter || statusFilter !== 'ALL' || quickRange !== 'ALL') && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  className="p-2 rounded-xl bg-[#131d33] hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-cyan-400 transition-all cursor-pointer"
-                  title="Restablecer todos los filtros"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
+                                  {/* 8. Estado + Envejecido badge */}
+                                  <td className="px-4 py-3.5 text-center align-middle select-none">
+                                    <div className="flex flex-col items-center justify-center gap-1">
+                                      {t.estado === 'PENDIENTE' && (
+                                        <span className="inline-flex px-3 py-1 text-[10px] font-extrabold rounded-full border bg-rose-500/15 border-rose-500/35 text-rose-400 tracking-wider">
+                                          PENDIENTE
+                                        </span>
+                                      )}
+                                      {t.estado === 'EN_PROCESO' && (
+                                        <span className="inline-flex px-3 py-1 text-[10px] font-extrabold rounded-full border bg-amber-500/15 border-amber-500/35 text-amber-400 tracking-wider">
+                                          EN PROCESO
+                                        </span>
+                                      )}
+                                      {(t.estado === 'CULMINADO' || t.estado === 'HECHO') && (
+                                        <span className="inline-flex px-3 py-1 text-[10px] font-extrabold rounded-full border bg-emerald-500/15 border-emerald-500/35 text-emerald-400 tracking-wider">
+                                          CULMINADO
+                                        </span>
+                                      )}
 
-          {/* DESKTOP TABLE VIEW */}
-          <div className={`hidden lg:block overflow-x-auto overflow-y-auto min-h-[380px] max-h-[70vh] pb-4 scrollbar-horizontal-large ${
-            isPremiumDarkMode ? 'bg-[#0f172a]/20 dark-scroll' : 'bg-slate-50/40'
-          }`}>
-            <table className="w-full min-w-[1400px] text-sm table-auto border-collapse">
-              <thead className="sticky top-0 z-20 bg-[#0f172a]">
-                <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b bg-[#0f172a] text-white border-slate-800 shadow-sm">
-                  <th className="px-4 py-4 text-center border-b w-14 align-middle border-slate-800 border-r border-white/5">Item</th>
-                  <th 
-                    onClick={() => handleSort('responsable')} 
-                    className="px-5 py-4 text-left border-b cursor-pointer select-none transition-colors border-slate-800 hover:bg-white/5 border-r border-white/5"
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span>Responsable</span>
-                      <ArrowUpDown className="w-3 h-3 text-sky-400" />
-                    </div>
-                  </th>
-                  <th 
-                    onClick={() => handleSort('equipo')} 
-                    className="px-5 py-4 text-left border-b cursor-pointer select-none transition-colors border-slate-800 hover:bg-white/5 border-r border-white/5"
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span>Equipo / Máquina</span>
-                      <ArrowUpDown className="w-3 h-3 text-sky-400" />
-                    </div>
-                  </th>
-                  <th className="px-5 py-4 text-left border-b border-slate-800 border-r border-white/5">Sede</th>
-                  <th className="px-5 py-4 text-left border-b w-48 border-slate-800 border-r border-white/5">Falla Reportada</th>
-                  <th className="px-5 py-4 text-left border-b border-slate-800 border-r border-white/5">Tipo Mant.</th>
-                  <th className="px-5 py-4 text-left border-b w-64 border-slate-800 border-r border-white/5">Descripción de Actividad</th>
-                  <th className="px-4 py-4 text-center border-b w-32 select-none border-slate-800 border-r border-white/5">Certif. Operatividad</th>
-                  <th className="px-4 py-4 text-center border-b w-36 select-none border-slate-800 border-r border-white/5">Fecha Culminado</th>
-                  <th 
-                    onClick={() => handleSort('estado')} 
-                    className="px-4 py-4 text-center border-b cursor-pointer select-none w-32 transition-colors border-slate-800 hover:bg-white/5 border-r border-white/5"
-                  >
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span>Estado</span>
-                      <ArrowUpDown className="w-3 h-3 text-sky-400" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-center border-b w-28 select-none border-slate-800 border-r border-white/5">Frecuencia</th>
-                  <th className="px-4 py-4 text-center border-b w-32 select-none border-slate-800 border-r border-white/5">Prox. Mant.</th>
-                  <th className="px-5 py-4 text-left border-b border-slate-800 border-r border-white/5">Repuestos</th>
-                  <th 
-                    onClick={() => handleSort('cantidad')} 
-                    className="px-4 py-4 text-center border-b cursor-pointer select-none w-20 transition-colors border-slate-800 hover:bg-white/5 border-r border-white/5"
-                  >
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span>Cant</span>
-                      <ArrowUpDown className="w-3 h-3 text-sky-400" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-center border-b w-28 pl-5 pr-6 border-slate-800">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedTareas.length > 0 ? (
-                  paginatedTareas.map((t) => {
-                    const taskDate = getTaskDate(t);
-                    const isNewGroup = taskDate !== lastGroupDate;
-                    lastGroupDate = taskDate;
+                                      {delayed && (
+                                        <span
+                                          className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-md border text-rose-300 bg-rose-950/70 border-rose-500/30"
+                                          title="Tarea pendiente por más de 7 días"
+                                        >
+                                          <AlertTriangle className="w-2.5 h-2.5 text-rose-400" />
+                                          <span>Envejecido &gt;7d</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
 
-                    const itemIndex = computedItemNumbers[t.id] || t.itemNumber || 1;
-                    const delayed = isTaskDelayed(t);
-                    const isOverdue = t.estado !== 'CULMINADO' && t.estado !== 'HECHO' && t.fecha && getDaysDiff(todayStr, t.fecha) < 0;
+                                  {/* 9. Acciones (Eye detail, Edit, Delete) */}
+                                  <td
+                                    className="px-3 py-3.5 text-right pr-5 align-middle select-none"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectDetailTask(isSelectedRow ? null : t.id)}
+                                        className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
+                                          isSelectedRow
+                                            ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20'
+                                            : 'bg-[#131f38] border-slate-700/80 text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/40'
+                                        }`}
+                                        title="Ver detalle de tarea"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                      </button>
 
-                    return (
-                      <>
-                        {/* Interactive Group Date Sub-header Dividers */}
-                        {isNewGroup && (
-                          <tr key={`group-${taskDate}`} className="select-none">
-                            <td colSpan={15} className={`px-5 py-4 border-b transition-all duration-300 ${
-                              isPremiumDarkMode 
-                                ? 'bg-[#0f172a]/75 border-[#1e293b]' 
-                                : 'bg-slate-100/80 border-slate-200'
-                            }`}>
-                              <div className="flex items-center gap-2.5">
-                                <Calendar className={`w-3.5 h-3.5 shrink-0 ${
-                                  isPremiumDarkMode ? 'text-sky-400' : 'text-slate-500'
-                                }`} />
-                                <span className={`text-[11px] font-bold tracking-[0.16em] uppercase transition-colors duration-300 ${
-                                  isPremiumDarkMode ? 'text-slate-200' : 'text-slate-700'
-                                }`}>{formatFriendlyDate(taskDate)}</span>
-                                <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full transition-all duration-300 ${
-                                  isPremiumDarkMode 
-                                    ? 'bg-sky-500/10 border border-sky-500/25 text-sky-400' 
-                                    : 'bg-white border border-slate-200 text-slate-600'
-                                }`}>
-                                  {sortedTareas.filter(x => getTaskDate(x) === taskDate).length} Tareas
-                                </span>
+                                      {!isViewer && (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => { setEditingTask(t); setIsTaskModalOpen(true); }}
+                                            className="p-1.5 rounded-xl border border-slate-700/80 bg-[#131f38] text-slate-300 hover:text-sky-300 hover:border-sky-500/40 transition-all cursor-pointer"
+                                            title="Editar tarea"
+                                          >
+                                            <Edit2 className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteId(t.id)}
+                                            className="p-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition-all cursor-pointer"
+                                            title="Eliminar tarea"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              </>
+                            );
+                          })
+                        ) : (
+                          <tr>
+                            <td colSpan={9} className="p-12 text-center text-slate-400 font-semibold">
+                              <div className="flex flex-col items-center justify-center gap-2">
+                                <AlertCircle className="w-8 h-8 text-slate-500" />
+                                <p className="text-sm">No se encontraron tareas registradas con los filtros seleccionados.</p>
                               </div>
                             </td>
                           </tr>
                         )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                        <tr 
-                          key={t.id} 
-                          className={`border-b transition-all duration-200 group/row ${
-                            isPremiumDarkMode 
-                              ? `border-[#1e293b] hover:bg-[#162035] ${
-                                  isOverdue 
-                                    ? 'bg-rose-500/[0.025] border-l-2 border-l-rose-500' 
-                                    : delayed 
-                                    ? 'bg-rose-500/[0.01] border-l-2 border-l-rose-500/70' 
-                                    : 'bg-[#0f172a]'
-                                }`
-                              : `border-slate-200/80 hover:bg-slate-50/80 ${
-                                  isOverdue 
-                                    ? 'bg-rose-50/40 border-l-2 border-l-rose-500' 
-                                    : delayed 
-                                    ? 'bg-slate-50/70 border-l-2 border-l-rose-500/70' 
-                                    : 'bg-white'
-                                }`
-                          }`}
-                        >
-                          {/* Item correlative inside day */}
-                          <td className={`px-3.5 py-3.5 text-center font-semibold text-[11px] border-b align-middle select-none transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-400 border-[#1e293b]' : 'text-slate-600 border-slate-200'
-                          }`}>
-                            <div className="flex items-center justify-center gap-1">
-                              {isOverdue && <span className="text-rose-500 text-xs animate-pulse" title="¡Mantenimiento Vencido!">⚠️</span>}
-                              <span>{itemIndex}</span>
+                  {/* TABLET / MOBILE RESPONSIVE CARDS VIEW */}
+                  <div className="block lg:hidden divide-y divide-slate-800 bg-[#0b101e]">
+                    {paginatedTareas.length > 0 ? (
+                      paginatedTareas.map((t) => {
+                        const itemIndex = computedItemNumbers[t.id] || t.itemNumber || 1;
+                        const delayed = isTaskDelayed(t);
+                        const isOverdue = t.estado !== 'CULMINADO' && t.estado !== 'HECHO' && t.fecha && getDaysDiff(todayStr, t.fecha) < 0;
+
+                        return (
+                          <div
+                            key={`mobile-${t.id}`}
+                            onClick={() => handleSelectDetailTask(t.id)}
+                            className={`p-4 transition-colors duration-150 cursor-pointer hover:bg-[#142038] ${
+                              isOverdue || delayed ? 'border-l-4 border-l-rose-500 bg-[#101628]' : 'bg-[#0b101e]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="px-2 py-0.5 border border-slate-700 bg-slate-800 rounded-lg text-[10px] font-extrabold text-slate-300">
+                                  #{itemIndex}
+                                </span>
+                                <span className="text-[11px] font-bold text-slate-400">
+                                  {formatSmallDate(getTaskDate(t))}
+                                </span>
+                              </div>
+                              <div className="shrink-0">
+                                {t.estado === 'PENDIENTE' && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                                    PENDIENTE
+                                  </span>
+                                )}
+                                {t.estado === 'EN_PROCESO' && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                                    EN PROCESO
+                                  </span>
+                                )}
+                                {(t.estado === 'CULMINADO' || t.estado === 'HECHO') && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                                    CULMINADO
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </td>
-                          <td className={`px-3.5 py-3.5 border-b text-[12px] font-semibold tracking-[0.01em] transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-200 border-[#1e293b]' : 'text-slate-800 border-slate-200'
-                          }`}>
-                            {t.responsable}
-                          </td>
-                          <td className={`px-3.5 py-3.5 border-b text-[12px] font-semibold tracking-[0.01em] transition-colors ${
-                            isPremiumDarkMode ? 'text-sky-400 border-[#1e293b]' : 'text-slate-900 border-slate-200'
-                          }`}>
-                            {t.equipo || '-'}
-                          </td>
-                          <td className={`px-3.5 py-3.5 border-b transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors ${
-                              isPremiumDarkMode 
-                                ? 'bg-slate-800/80 border border-slate-700 text-slate-300' 
-                                : 'bg-slate-100 border border-slate-200 text-slate-600'
-                            }`}>
-                              {t.sede || '-'}
-                            </span>
-                          </td>
-                          <td className={`px-3.5 py-3.5 border-b text-[12px] font-medium leading-5 max-w-[220px] transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-300 border-[#1e293b]' : 'text-slate-700 border-slate-200'
-                          }`} title={t.falla || ''}>
-                            {t.falla || '-'}
-                          </td>
-                           <td className={`px-3.5 py-3.5 border-b text-[10px] font-bold uppercase tracking-wider transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            {t.tipo ? (
-                              <span className={`px-2.5 py-1 rounded-lg border ${
-                                t.tipo.toUpperCase() === 'CORRECTIVO' 
-                                  ? (isPremiumDarkMode ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' : 'bg-rose-50 border-rose-200 text-rose-600')
-                                  : t.tipo.toUpperCase() === 'PREVENTIVO'
-                                  ? (isPremiumDarkMode ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-600')
-                                  : t.tipo.toUpperCase() === 'PREDICTIVO'
-                                  ? (isPremiumDarkMode ? 'bg-sky-500/10 border-sky-500/30 text-sky-400' : 'bg-sky-50 border-sky-200 text-sky-600')
-                                  : (isPremiumDarkMode ? 'bg-slate-500/10 border-slate-500/30 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600')
-                              }`}>
-                                {t.tipo}
+
+                            <p className="text-xs font-bold uppercase text-slate-200">
+                              {t.responsable} • <span className="font-extrabold text-sky-400">{t.equipo || 'Sin Equipo'}</span>
+                              <span className="ml-2 px-1.5 py-0.5 text-[9px] rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                {t.sede || 'LIMA'}
                               </span>
-                            ) : '-'}
-                          </td>
-                          <td className={`px-3.5 py-3.5 border-b text-[12px] font-medium whitespace-pre-wrap leading-6 transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-300 border-[#1e293b]' : 'text-slate-700 border-slate-200'
-                          }`}>
-                            {t.descripcion}
-                          </td>
+                            </p>
 
-                          {/* Certificado de Operatividad Column */}
-                          <td className={`px-3.5 py-3.5 text-center border-b select-none transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            <div className="flex items-center justify-center gap-2">
-                              {uploadingTaskId === t.id ? (
-                                <Loader2 className="w-4 h-4 text-brand-500 animate-spin" />
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => openMultiUploadModal(t.id)}
-                                    className={`inline-flex items-center justify-center p-1.5 rounded-xl transition-all duration-150 active:scale-90 cursor-pointer ${
-                                      isPremiumDarkMode
-                                        ? 'border border-slate-700 bg-slate-850/80 hover:bg-slate-750 hover:border-slate-650 text-slate-300'
-                                        : 'border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-600'
-                                    }`}
-                                    title="Subir Archivos (Múltiple)"
-                                  >
-                                    <span className="text-sm font-semibold">📎</span>
-                                  </button>
+                            <p className="text-xs mt-1.5 font-medium text-slate-300 line-clamp-2">
+                              {t.descripcion}
+                            </p>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="p-8 text-center">
+                        <AlertCircle className="w-8 h-8 text-slate-500 mx-auto mb-2" />
+                        <p className="text-xs font-semibold text-slate-400">
+                          No se encontraron tareas registradas con los filtros seleccionados.
+                        </p>
+                      </div>
+                    )}
+                  </div>
 
-                                  {(t.certificadoPath || (t as any).archivos?.length > 0) && (
+                  {/* --- MODERN PAGINATION CONTROLS BAR --- */}
+                  <div className="px-5 py-3.5 border-t border-[#1b263b] bg-[#0d1426] flex flex-col sm:flex-row items-center justify-between gap-4 select-none rounded-b-2xl">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-slate-400">Mostrar</span>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => setPageSize(Number(e.target.value))}
+                        className="text-xs font-bold rounded-lg p-1 px-2 bg-[#0b101e] border border-slate-700 text-slate-200 focus:outline-none focus:border-sky-500"
+                      >
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                        <option value={100}>100</option>
+                      </select>
+                      <span className="text-xs font-medium text-slate-400">registros</span>
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setCurrentPage(1)}
+                          disabled={currentPage === 1}
+                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          title="Primera página"
+                        >
+                          <ChevronsLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                          disabled={currentPage === 1}
+                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          title="Página anterior"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((idx) => {
+                          const show = idx === 1 || idx === totalPages || Math.abs(idx - currentPage) <= 1;
+                          if (!show) {
+                            if (idx === 2 || idx === totalPages - 1) {
+                              return <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-slate-600">...</span>;
+                            }
+                            return null;
+                          }
+                          return (
+                            <button
+                              key={idx}
+                              onClick={() => setCurrentPage(idx)}
+                              className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                                idx === currentPage
+                                  ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20'
+                                  : 'bg-[#0b0f19] hover:bg-slate-800/50 text-slate-300 border-[#1e293b]'
+                              }`}
+                            >
+                              {idx}
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                          disabled={currentPage === totalPages}
+                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          title="Página siguiente"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setCurrentPage(totalPages)}
+                          disabled={currentPage === totalPages}
+                          className="p-1.5 rounded-lg border border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 disabled:opacity-40 cursor-pointer"
+                          title="Última página"
+                        >
+                          <ChevronsRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* --- RIGHT: SLIDE-OVER DETAIL PANEL ("Detalle de Tarea #N" - 2nd Image) --- */}
+                {selectedDetailTask && (
+                  <aside className="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-[#0c1427] border border-sky-500/30 rounded-2xl shadow-2xl shadow-black/70 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
+                    {/* Panel Header */}
+                    <div className="px-5 py-4 bg-gradient-to-r from-[#0f1b35] to-[#132347] border-b border-slate-800 flex items-center justify-between">
+                      <div>
+                        <h3 className="text-base font-extrabold text-white tracking-tight">
+                          Detalle de Tarea #{computedItemNumbers[selectedDetailTask.id] || selectedDetailTask.itemNumber || 1}
+                        </h3>
+                        <p className="text-[11px] text-sky-400 font-semibold mt-0.5">
+                          {selectedDetailTask.equipo || 'Equipo General'} • {selectedDetailTask.sede || 'LIMA'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectDetailTask(null)}
+                        className="p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                        title="Cerrar panel"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Panel Body */}
+                    <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto dark-scroll">
+                      {/* Estado & Quick Switcher */}
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                          Estado
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {selectedDetailTask.estado === 'PENDIENTE' && (
+                            <span className="inline-flex px-3 py-1 text-xs font-extrabold rounded-full border bg-rose-500/15 border-rose-500/35 text-rose-400">
+                              PENDIENTE
+                            </span>
+                          )}
+                          {selectedDetailTask.estado === 'EN_PROCESO' && (
+                            <span className="inline-flex px-3 py-1 text-xs font-extrabold rounded-full border bg-amber-500/15 border-amber-500/35 text-amber-400">
+                              EN PROCESO
+                            </span>
+                          )}
+                          {(selectedDetailTask.estado === 'CULMINADO' || selectedDetailTask.estado === 'HECHO') && (
+                            <span className="inline-flex px-3 py-1 text-xs font-extrabold rounded-full border bg-emerald-500/15 border-emerald-500/35 text-emerald-400">
+                              CULMINADO
+                            </span>
+                          )}
+
+                          {isTaskDelayed(selectedDetailTask) && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg border text-rose-300 bg-rose-950/80 border-rose-500/30">
+                              <AlertTriangle className="w-3 h-3 text-rose-400" />
+                              <span>Envejecido &gt;7d</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Quick status switch buttons for non-viewers */}
+                        {!isViewer && (
+                          <div className="grid grid-cols-3 gap-1.5 mt-3 p-1 bg-[#090f1d] border border-slate-800 rounded-xl">
+                            {[
+                              { code: 'PENDIENTE', label: 'Pendiente' },
+                              { code: 'EN_PROCESO', label: 'En Proceso' },
+                              { code: 'CULMINADO', label: 'Culminado' },
+                            ].map((st) => {
+                              const active = (selectedDetailTask.estado === 'HECHO' ? 'CULMINADO' : selectedDetailTask.estado) === st.code;
+                              return (
+                                <button
+                                  key={st.code}
+                                  type="button"
+                                  onClick={() => handleToggleStatus(selectedDetailTask.id, st.code)}
+                                  className={`py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                                    active
+                                      ? 'bg-sky-500 text-slate-950 shadow-sm'
+                                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                                  }`}
+                                >
+                                  {st.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Tipo, Frecuencia y Falla */}
+                      <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#091020] border border-slate-800/90">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Tipo y Frecuencia
+                          </span>
+                          <p className="text-xs font-extrabold text-white mt-1">
+                            {(selectedDetailTask.tipo || 'MANTENIMIENTO').toUpperCase()} •{' '}
+                            <span className="text-sky-400">
+                              {selectedDetailTask.frecuenciaHrs
+                                ? `${selectedDetailTask.frecuenciaHrs} Hrs`
+                                : selectedDetailTask.frecuenciaMeses
+                                ? `${selectedDetailTask.frecuenciaMeses}M`
+                                : 'Única'}
+                            </span>
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Responsable
+                          </span>
+                          <p className="text-xs font-bold text-slate-200 mt-1 truncate" title={selectedDetailTask.responsable}>
+                            {selectedDetailTask.responsable}
+                          </p>
+                        </div>
+
+                        {selectedDetailTask.falla && selectedDetailTask.falla !== '-' && (
+                          <div className="col-span-2 pt-2 border-t border-slate-800/80">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 block">
+                              Falla Reportada
+                            </span>
+                            <p className="text-xs font-medium text-slate-200 mt-0.5">
+                              {selectedDetailTask.falla}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Fechas y Próximo Mantenimiento */}
+                      <div className="space-y-2">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Fecha Programada / Registro
+                          </span>
+                          <p className="text-xs font-semibold text-slate-200 mt-0.5">
+                            {formatFriendlyDate(getTaskDate(selectedDetailTask))}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              Fecha Culminado
+                            </span>
+                            {!isViewer ? (
+                              <input
+                                type="date"
+                                value={selectedDetailTask.fechaCulminado || ''}
+                                onChange={(e) => handleUpdateFechaCulminado(selectedDetailTask.id, e.target.value)}
+                                className="mt-1 bg-[#111a2e] border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-200 focus:outline-none focus:border-sky-500 [color-scheme:dark]"
+                              />
+                            ) : (
+                              <span className="text-xs font-semibold text-slate-300">
+                                {selectedDetailTask.fechaCulminado ? formatSmallDate(selectedDetailTask.fechaCulminado) : '--/--/----'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="text-right">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                              Próximo Mant.
+                            </span>
+                            {renderProximoBadge(selectedDetailTask)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Descripción Extendida */}
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                          Descripción extendida
+                        </span>
+                        <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
+                          {selectedDetailTask.descripcion || 'Sin descripción registrada.'}
+                        </div>
+                      </div>
+
+                      {/* Repuestos / Materiales (Siempre en Detalle de Tarea) */}
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                          Repuestos / Materiales
+                        </span>
+                        <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Wrench className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                            <span className="text-slate-200 font-medium break-words">
+                              {selectedDetailTask.repuestos && selectedDetailTask.repuestos !== '-'
+                                ? selectedDetailTask.repuestos
+                                : 'Sin repuestos registrados'}
+                            </span>
+                          </div>
+                          {selectedDetailTask.cantidad && selectedDetailTask.cantidad !== '-' && (
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sky-300 font-bold text-xs shrink-0">
+                              Cant: {selectedDetailTask.cantidad}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Adjuntos / Docs */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Adjuntos / Docs
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openMultiUploadModal(selectedDetailTask.id)}
+                            className="text-[11px] font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                          >
+                            + Subir documento
+                          </button>
+                        </div>
+
+                        {drawerLoadingFiles ? (
+                          <div className="p-4 rounded-xl bg-[#091020] border border-slate-800 flex items-center justify-center gap-2 text-xs text-slate-400">
+                            <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+                            <span>Cargando adjuntos...</span>
+                          </div>
+                        ) : drawerFiles.length > 0 ? (
+                          <div className="space-y-2">
+                            {drawerFiles.map((f: any) => {
+                              const fileName = (f.path || '').split('/').pop();
+                              return (
+                                <div
+                                  key={f.id}
+                                  className="flex items-center justify-between p-3 rounded-xl bg-[#101b33] border border-slate-700/80 hover:border-sky-500/40 transition-all"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                                    <Paperclip className="w-4 h-4 text-sky-400 shrink-0" />
+                                    <span className="text-xs font-semibold text-slate-200 truncate" title={f.originalName}>
+                                      {f.originalName}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
                                     <button
                                       type="button"
-                                      onClick={() => openFilesModal(t.id)}
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold rounded-full transition-colors cursor-pointer ${
-                                        isPremiumDarkMode
-                                          ? 'bg-sky-500/10 border border-sky-400/30 text-sky-400 hover:bg-sky-500/20'
-                                          : 'bg-sky-50 border border-sky-200 hover:bg-sky-100 hover:border-sky-300 text-sky-700'
-                                      }`}
+                                      onClick={() => {
+                                        setFilesModalOpen(true);
+                                        setModalFiles(drawerFiles);
+                                        openPreview(fileName, f.originalName);
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[11px] font-bold cursor-pointer"
                                     >
-                                      <span>📂 Ver ({ (t as any).archivos?.length || (t.certificadoPath ? 1 : 0) })</span>
+                                      Ver
                                     </button>
-                                  )}
-
-                                  {(t.estado === 'CULMINADO' || t.estado === 'HECHO') && 
-                                   (t.tipo || '').toUpperCase() === 'PREVENTIVO' && 
-                                   Number(t.frecuenciaMeses) === 12 && 
-                                   (isAutoclave(t.equipo || '') || isSteriVac(t.equipo || '')) && (
                                     <a
-                                      href={`/api/tareas/export/excel?id=${t.id}`}
-                                      download={`Informe_Conformidad_${t.equipo?.replace(/\s+/g, '_') || 'tarea'}.xlsx`}
-                                      rel="noreferrer noopener"
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold rounded-full transition-colors cursor-pointer ${
-                                        isPremiumDarkMode
-                                          ? 'bg-emerald-500/10 border border-emerald-400/30 text-emerald-400 hover:bg-emerald-500/20'
-                                          : 'bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300 text-emerald-700'
-                                      }`}
-                                      title="Descargar informe de conformidad"
-                                      aria-label="Descargar informe de conformidad"
+                                      href={`/api/tareas/archivo?file=${encodeURIComponent(fileName)}`}
+                                      download={f.originalName}
+                                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                                      title="Descargar"
                                     >
-                                      <span>📊 Conformidad</span>
+                                      <Download className="w-3.5 h-3.5" />
                                     </a>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </td>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openMultiUploadModal(selectedDetailTask.id)}
+                            className="w-full p-3.5 rounded-xl bg-[#091020] hover:bg-[#101b33] border border-dashed border-slate-700 hover:border-sky-500/40 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400 hover:text-sky-300 transition-all cursor-pointer"
+                          >
+                            <Paperclip className="w-4 h-4 text-sky-400" />
+                            <span>Sin certificados adjuntos (Clic para subir)</span>
+                          </button>
+                        )}
 
-                          {/* Fecha Culminado (Inline Datepicker) Column */}
-                          <td className={`px-3.5 py-3.5 text-center border-b transition-colors relative ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            <div className="flex items-center justify-center">
-                              <span
+                        {/* Botón de Conformidad si aplica */}
+                        {(selectedDetailTask.estado === 'CULMINADO' || selectedDetailTask.estado === 'HECHO') &&
+                          (selectedDetailTask.tipo || '').toUpperCase() === 'PREVENTIVO' &&
+                          Number(selectedDetailTask.frecuenciaMeses) === 12 &&
+                          (isAutoclave(selectedDetailTask.equipo || '') || isSteriVac(selectedDetailTask.equipo || '')) && (
+                            <a
+                              href={`/api/tareas/export/excel?id=${selectedDetailTask.id}`}
+                              download={`Informe_Conformidad_${selectedDetailTask.equipo?.replace(/\s+/g, '_') || 'tarea'}.xlsx`}
+                              className="mt-2 w-full inline-flex items-center justify-center gap-2 p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-all"
+                            >
+                              <span>📊 Descargar Informe de Conformidad</span>
+                            </a>
+                          )}
+                      </div>
+
+                      {/* Footer Actions inside Drawer */}
+                      {!isViewer && (
+                        <div className="pt-3 border-t border-slate-800 flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTask(selectedDetailTask);
+                              setIsTaskModalOpen(true);
+                            }}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs font-bold shadow-md shadow-sky-500/20 cursor-pointer transition-all"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Editar Tarea</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(selectedDetailTask.id)}
+                            className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 cursor-pointer transition-all"
+                            title="Eliminar tarea"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </aside>
+                )}
+
+                {/* --- RIGHT: PLANT LIVE SUMMARY & QUICK EQUIPMENT INSPECTOR (Shown when enabled and no task is open) --- */}
+                {showPulsePanel && !selectedDetailTask && (
+                  <aside className="hidden xl:block w-[320px] shrink-0 bg-[#0c1427] border border-[#1b2842] rounded-2xl shadow-xl shadow-black/50 overflow-hidden sticky top-4 animate-in slide-in-from-right-4 fade-in duration-200">
+                    {/* Header */}
+                    <div className="px-4 py-3.5 bg-gradient-to-r from-[#0f1b35] to-[#132347] border-b border-slate-800 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-sky-400" />
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                          Pulso Operativo de Planta
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300">
+                          En vivo
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowPulsePanel(false)}
+                          className="p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                          title="Cerrar Pulso Operativo"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-4">
+                      {/* 1. Barra de Cumplimiento Global */}
+                      <div className="p-3.5 rounded-xl bg-[#091020] border border-slate-800/90">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[11px] font-bold text-slate-300">Tasa de Cumplimiento</span>
+                          <span className="text-sm font-extrabold text-sky-400">
+                            {totalCount > 0 ? Math.round((culminadasCount / totalCount) * 100) : 0}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-500"
+                            style={{ width: `${totalCount > 0 ? Math.round((culminadasCount / totalCount) * 100) : 0}%` }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-800/80 text-center">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Pendientes</span>
+                            <span className="text-xs font-extrabold text-rose-400">{pendientesCount}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Envejecidas</span>
+                            <span className="text-xs font-extrabold text-amber-400">{envejecidasCount}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Con Certif.</span>
+                            <span className="text-xs font-extrabold text-emerald-400">{conDocsProximosCount}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2. Estado Rápido por Sede (1 clic para filtrar) */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Pendientes por Sede
+                          </span>
+                          {selectedSedeFilter && (
+                            <button
+                              type="button"
+                              onClick={() => { setSelectedSedeFilter(null); handleSearchTrigger(); }}
+                              className="text-[10px] font-bold text-sky-400 hover:underline cursor-pointer"
+                            >
+                              Ver todas
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          {['Lima', 'Trujillo', 'Cochera'].map((sedeName) => {
+                            const totalSede = tareas.filter(t => (t.sede || 'Lima').toLowerCase() === sedeName.toLowerCase()).length;
+                            const pendSede = tareas.filter(t => (t.sede || 'Lima').toLowerCase() === sedeName.toLowerCase() && t.estado !== 'CULMINADO' && t.estado !== 'HECHO').length;
+                            const isSelected = (selectedSedeFilter || '').toLowerCase() === sedeName.toLowerCase();
+                            return (
+                              <button
+                                key={sedeName}
+                                type="button"
                                 onClick={() => {
-                                  if (!isViewer) {
-                                    setEditingDateId(t.id);
-                                    const currentVal = t.fechaCulminado || '';
-                                    setTempDate(currentVal);
-                                    if (currentVal) {
-                                      const parts = currentVal.split('-');
-                                      if (parts.length === 3) {
-                                        setCalYear(parseInt(parts[0]));
-                                        setCalMonth(parseInt(parts[1]) - 1);
-                                      } else {
-                                        setCalYear(new Date().getFullYear());
-                                        setCalMonth(new Date().getMonth());
-                                      }
-                                    } else {
-                                      setCalYear(new Date().getFullYear());
-                                      setCalMonth(new Date().getMonth());
-                                    }
-                                  }
+                                  setSelectedSedeFilter(isSelected ? null : sedeName);
+                                  handleSearchTrigger();
                                 }}
-                                className={`px-2.5 py-1 border border-transparent rounded-lg text-[11px] font-semibold cursor-pointer transition-all duration-150 ${
-                                  isViewer 
-                                    ? '' 
-                                    : isPremiumDarkMode
-                                    ? 'text-slate-300 hover:border-slate-700 hover:bg-slate-800'
-                                    : 'text-slate-700 hover:border-slate-200 hover:bg-slate-50'
+                                className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-sky-500/15 border-sky-500/50 text-white'
+                                    : 'bg-[#091020] hover:bg-[#101c35] border-slate-800/90 text-slate-300'
                                 }`}
                               >
-                                {t.fechaCulminado ? formatSmallDate(t.fechaCulminado) : '--/--/----'}
-                              </span>
-
-                              {editingDateId === t.id && (
-                                <div ref={editContainerRef} className={`absolute z-50 mt-1 p-3 rounded-xl shadow-xl border w-[250px] animate-in fade-in zoom-in-95 duration-100 left-1/2 -translate-x-1/2 top-full ${
-                                  isPremiumDarkMode 
-                                    ? 'bg-slate-800 border-slate-700 text-slate-100 shadow-slate-950/50' 
-                                    : 'bg-white border-slate-200 text-slate-700 shadow-slate-200/50'
-                                }`}>
-                                  <div className="flex items-center justify-between gap-2 mb-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (calMonth === 0) {
-                                          setCalMonth(11);
-                                          setCalYear(prev => prev - 1);
-                                        } else {
-                                          setCalMonth(prev => prev - 1);
-                                        }
-                                      }}
-                                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer flex items-center justify-center shrink-0"
-                                    >
-                                      <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
-                                    </button>
-                                    
-                                    <span className="font-semibold text-xs text-slate-700 dark:text-slate-200">
-                                      {MONTHS[calMonth]} {calYear}
+                                <div className="flex items-center gap-2">
+                                  <MapPin className={`w-3.5 h-3.5 ${isSelected ? 'text-sky-400' : 'text-slate-400'}`} />
+                                  <span className="text-xs font-bold uppercase">{sedeName}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {pendSede > 0 ? (
+                                    <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-extrabold">
+                                      {pendSede} pend.
                                     </span>
-                                    
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (calMonth === 11) {
-                                          setCalMonth(0);
-                                          setCalYear(prev => prev + 1);
-                                        } else {
-                                          setCalMonth(prev => prev + 1);
-                                        }
-                                      }}
-                                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer flex items-center justify-center shrink-0"
-                                    >
-                                      <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                                    </button>
-                                  </div>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
+                                      Al día
+                                    </span>
+                                  )}
+                                  <span className="text-[10px] text-slate-500 font-semibold">({totalSede})</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-                                  <div className="grid grid-cols-7 gap-1 mt-2">
-                                    {DAYS_OF_WEEK.map(d => (
-                                      <div key={d} className="text-center font-bold text-slate-400 text-[10px] py-1">{d}</div>
-                                    ))}
-                                    {(() => {
-                                      const startDay = new Date(calYear, calMonth, 1).getDay();
-                                      const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
-                                      
-                                      const cells: (number | null)[] = [];
-                                      for (let i = 0; i < startDay; i++) {
-                                        cells.push(null);
-                                      }
-                                      for (let i = 1; i <= totalDays; i++) {
-                                        cells.push(i);
-                                      }
-                                      
-                                      return cells.map((day, idx) => {
-                                        if (day === null) {
-                                          return <div key={`empty-${idx}`} />;
-                                        }
-                                        
-                                        const formattedDay = String(day).padStart(2, '0');
-                                        const formattedMonth = String(calMonth + 1).padStart(2, '0');
-                                        const dateStr = `${calYear}-${formattedMonth}-${formattedDay}`;
-                                        const isSelected = tempDate === dateStr;
-                                        
-                                        return (
-                                          <button
-                                            key={`day-${day}`}
-                                            type="button"
-                                            onClick={() => {
-                                              handleUpdateFechaCulminado(t.id, dateStr);
-                                              setEditingDateId(null);
-                                            }}
-                                            className={`w-7 h-7 flex items-center justify-center rounded-lg text-[10px] font-medium transition-all cursor-pointer ${
-                                              isSelected
-                                                ? 'bg-sky-500 text-white font-semibold shadow-xs'
-                                                : isPremiumDarkMode
-                                                ? 'text-slate-200 hover:bg-slate-700'
-                                                : 'text-slate-700 hover:bg-slate-100'
-                                            }`}
-                                          >
-                                            {day}
-                                          </button>
-                                        );
-                                      });
-                                    })()}
-                                  </div>
+                      {/* 3. Equipos con Atención Prioritaria (1 clic para filtrar o abrir) */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Equipos con Tareas Activas
+                          </span>
+                          {selectedEquipoFilter && (
+                            <button
+                              type="button"
+                              onClick={() => { setSelectedEquipoFilter(null); handleSearchTrigger(); }}
+                              className="text-[10px] font-bold text-sky-400 hover:underline cursor-pointer"
+                            >
+                              Limpiar
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          {(() => {
+                            const counts: Record<string, { pend: number; sampleId: string }> = {};
+                            tareas.forEach((t) => {
+                              if (t.estado === 'CULMINADO' || t.estado === 'HECHO') return;
+                              const eqs = (t.equipo || 'Equipo General').split('|').map(s => s.trim()).filter(Boolean);
+                              eqs.forEach((eq) => {
+                                if (!counts[eq]) counts[eq] = { pend: 0, sampleId: t.id };
+                                counts[eq].pend += 1;
+                              });
+                            });
+                            const topEquipos = Object.entries(counts)
+                              .sort((a, b) => b[1].pend - a[1].pend)
+                              .slice(0, 5);
 
-                                  <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-2 mt-2 gap-2">
+                            if (topEquipos.length === 0) {
+                              return (
+                                <div className="p-3 rounded-xl bg-[#091020] border border-slate-800 text-xs text-emerald-400 text-center font-semibold">
+                                  ✓ Todos los equipos están al día
+                                </div>
+                              );
+                            }
+
+                            return topEquipos.map(([eqName, info]) => {
+                              const isEqSelected = selectedEquipoFilter === eqName;
+                              return (
+                                <div
+                                  key={eqName}
+                                  className={`flex items-center justify-between p-2 rounded-xl border transition-all ${
+                                    isEqSelected
+                                      ? 'bg-sky-500/15 border-sky-500/50'
+                                      : 'bg-[#091020] hover:bg-[#101c35] border-slate-800/90'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedEquipoFilter(isEqSelected ? null : eqName);
+                                      handleSearchTrigger();
+                                    }}
+                                    className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                                    title={`Filtrar por ${eqName}`}
+                                  >
+                                    <Wrench className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                    <span className="text-xs font-bold text-slate-200 truncate">{eqName}</span>
+                                  </button>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span className="px-2 py-0.5 rounded-md bg-slate-800 text-sky-300 text-[10px] font-extrabold">
+                                      {info.pend}
+                                    </span>
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        handleUpdateFechaCulminado(t.id, '');
-                                        setEditingDateId(null);
-                                      }}
-                                      className="text-[10px] font-semibold text-rose-500 hover:text-rose-600 cursor-pointer"
+                                      onClick={() => handleSelectDetailTask(info.sampleId)}
+                                      className="p-1 rounded-lg bg-[#13203b] hover:bg-sky-500/20 text-sky-400 cursor-pointer"
+                                      title="Inspeccionar tarea pendiente"
                                     >
-                                      Borrar
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const todayStr = new Date().toISOString().substring(0, 10);
-                                        handleUpdateFechaCulminado(t.id, todayStr);
-                                        setEditingDateId(null);
-                                      }}
-                                      className="text-[10px] font-semibold text-sky-500 hover:text-sky-600 cursor-pointer"
-                                    >
-                                      Hoy
+                                      <Eye className="w-3 h-3" />
                                     </button>
                                   </div>
                                 </div>
-                              )}
-                            </div>
-                          </td>
-                          <td className={`px-3.5 py-3.5 text-center border-b select-none transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            <div className="flex flex-col items-center gap-1.5 justify-center">
-                              {t.estado === 'PENDIENTE' && (
-                                <span className={`inline-flex px-3 py-1.5 text-[10px] font-semibold rounded-full border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-400'
-                                    : 'bg-rose-50 border-rose-200 text-rose-700'
-                                }`}>
-                                  <span>PENDIENTE</span>
-                                </span>
-                              )}
-                              {t.estado === 'EN_PROCESO' && (
-                                <span className={`inline-flex px-3 py-1.5 text-[10px] font-semibold rounded-full border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-                                    : 'bg-amber-50 border-amber-200 text-amber-800'
-                                }`}>
-                                  <span>EN PROCESO</span>
-                                </span>
-                              )}
-                              {(t.estado === 'CULMINADO' || t.estado === 'HECHO') && (
-                                <span className={`inline-flex px-3 py-1.5 text-[10px] font-semibold rounded-full border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                                    : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                }`}>
-                                  <span>CULMINADO</span>
-                                </span>
-                              )}
-
-                              {/* Task aging indicator alert */}
-                              {delayed && (
-                                <span className={`inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-md border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'text-rose-400 bg-rose-500/5 border-rose-500/20'
-                                    : 'text-rose-600 bg-rose-100/40 border-rose-200'
-                                }`} title="Esta tarea ha estado pendiente por más de 7 días. Requiere atención prioritaria.">
-                                  <AlertTriangle className="w-2.5 h-2.5 text-rose-500" />
-                                  <span>ENVEJECIDO &gt;7d</span>
-                                </span>
-                              )}
-                            </div>
-                          </td>
-
-                          {/* Frecuencia badge */}
-                          <td className={`px-3.5 py-3.5 text-center border-b select-none transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            {t.equipo && (t.equipo.toUpperCase().includes('COMPRESOR') || t.equipo.toUpperCase().includes('COMPRESORA')) ? (
-                              t.frecuenciaHrs ? (
-                                <span className={`inline-flex px-2.5 py-1 text-[10px] font-semibold rounded-full border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'bg-[#1e1b4b] border-indigo-500/30 text-indigo-400'
-                                    : 'bg-indigo-50 border-indigo-100 text-indigo-700'
-                                }`}>
-                                  {t.frecuenciaHrs} Hrs
-                                </span>
-                              ) : (
-                                <span className={`inline-flex px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
-                                  isPremiumDarkMode
-                                    ? 'bg-slate-800 border-slate-700 text-slate-400'
-                                    : 'bg-slate-100 border-slate-200 text-slate-500'
-                                }`}>
-                                  Única
-                                </span>
-                              )
-                            ) : t.frecuenciaMeses ? (
-                              <span className={`inline-flex px-2.5 py-1 text-[10px] font-semibold rounded-full border transition-colors ${
-                                isPremiumDarkMode
-                                  ? 'bg-[#1e1b4b] border-indigo-500/30 text-indigo-400'
-                                  : 'bg-indigo-50 border-indigo-100 text-indigo-700'
-                              }`}>
-                                {t.frecuenciaMeses} {t.frecuenciaMeses === 1 ? 'Mes' : 'Meses'}
-                              </span>
-                            ) : (
-                              <span className={`inline-flex px-2.5 py-1 text-[10px] font-medium rounded-full border transition-colors ${
-                                isPremiumDarkMode
-                                  ? 'bg-slate-800 border-slate-700 text-slate-400'
-                                  : 'bg-slate-100 border-slate-200 text-slate-500'
-                              }`}>
-                                Única
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Próximo Mantenimiento Badge */}
-                          <td className={`px-3.5 py-3.5 text-center border-b select-none transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-200'
-                          }`}>
-                            {renderProximoBadge(t)}
-                          </td>
-
-                          <td className={`px-3.5 py-3.5 border-b text-[12px] font-medium transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-400 border-[#1e293b]' : 'text-slate-600 border-slate-200'
-                          }`}>
-                            {t.repuestos || '-'}
-                          </td>
-                          <td className={`px-3.5 py-3.5 text-center border-b font-semibold text-[12px] transition-colors ${
-                            isPremiumDarkMode ? 'text-slate-200 border-[#1e293b]' : 'text-slate-800 border-slate-200'
-                          }`}>
-                            {t.cantidad || '-'}
-                          </td>
-
-                          {/* Action Icon buttons with Tooltips */}
-                          <td className={`p-3 text-center border-b pr-6 pl-4 select-none transition-colors ${
-                            isPremiumDarkMode ? 'border-[#1e293b]' : 'border-slate-100'
-                          }`}>
-                            <div className="flex items-center justify-center gap-1.5">
-                              {!isViewer && (
-                                <>
-                                  {/* Edit Task Action Button */}
-                                  <div className="relative group/tooltip">
-                                    <button
-                                      onClick={() => { setEditingTask(t); setIsTaskModalOpen(true); }}
-                                      className={`p-1.5 rounded-xl border transition-all duration-150 active:scale-90 cursor-pointer ${
-                                        isPremiumDarkMode
-                                          ? 'border-sky-500/20 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20'
-                                          : 'border-sky-100 bg-sky-50 text-sky-600 hover:bg-sky-100 hover:text-sky-700'
-                                      }`}
-                                      title="Editar Tarea"
-                                    >
-                                      <Edit2 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-900 text-white text-[9px] font-bold rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap z-20 shadow-md">
-                                      Editar Tarea
-                                    </div>
-                                  </div>
-
-                                  {/* Delete Task Action Button */}
-                                  <div className="relative group/tooltip">
-                                    <button
-                                      onClick={() => setConfirmDeleteId(t.id)}
-                                      className={`p-1.5 rounded-xl border transition-all duration-150 active:scale-90 cursor-pointer ${
-                                        isPremiumDarkMode
-                                          ? 'border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
-                                          : 'border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700'
-                                      }`}
-                                      title="Eliminar Tarea"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-900 text-white text-[9px] font-bold rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap z-20 shadow-md">
-                                      Eliminar Tarea
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      </>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={11} className="p-10 text-center text-slate-400 font-semibold bg-slate-50/20">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <AlertCircle className="w-8 h-8 text-slate-300" />
-                        <p className="text-sm">No se encontraron tareas registradas con los filtros seleccionados.</p>
+                              );
+                            });
+                          })()}
+                        </div>
                       </div>
-                    </td>
-                  </tr>
+
+                      <p className="text-[10px] text-slate-400 text-center pt-1">
+                        💡 Haz clic en cualquier fila o en <span className="text-sky-400 font-bold">👁️</span> para ver el detalle completo de una tarea.
+                      </p>
+                    </div>
+                  </aside>
                 )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* TABLET / MOBILE RESPONSIVE CARDS VIEW */}
-          <div className={`block lg:hidden divide-y transition-colors duration-300 ${
-            isPremiumDarkMode ? 'divide-slate-800 bg-[#0b0f19]' : 'divide-slate-100 bg-white'
-          }`}>
-            {paginatedTareas.length > 0 ? (
-              paginatedTareas.map((t) => {
-                const itemIndex = computedItemNumbers[t.id] || t.itemNumber || 1;
-                const delayed = isTaskDelayed(t);
-                const isOverdue = t.estado !== 'CULMINADO' && t.estado !== 'HECHO' && t.fecha && getDaysDiff(todayStr, t.fecha) < 0;
-
-                return (
-                  <div 
-                    key={`mobile-${t.id}`} 
-                    className={`p-4 transition-colors duration-150 ${
-                      isPremiumDarkMode 
-                        ? `hover:bg-[#162035] ${
-                            isOverdue 
-                              ? 'bg-rose-500/[0.02] border-l-4 border-l-rose-500' 
-                              : delayed 
-                              ? 'bg-rose-500/[0.01] border-l-4 border-l-rose-500' 
-                              : 'bg-[#0f172a]'
-                          }`
-                        : `hover:bg-slate-50/50 ${
-                            isOverdue 
-                              ? 'bg-rose-500/[0.03] border-l-4 border-l-rose-500' 
-                              : delayed 
-                              ? 'bg-rose-50/10 border-l-4 border-l-rose-500' 
-                              : 'bg-white'
-                          }`
-                    }`}
-                  >
-                    {/* Header: Date and Item badge */}
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-2 py-1 border rounded-lg text-[10px] font-extrabold transition-colors duration-300 ${
-                          isPremiumDarkMode
-                            ? 'bg-slate-800 border-slate-700 text-slate-300'
-                            : 'bg-slate-100 border border-slate-200 text-slate-700'
-                        }`}>
-                          #{itemIndex}
-                        </span>
-                        <span className={`text-[11px] font-bold transition-colors ${
-                          isPremiumDarkMode ? 'text-slate-400' : 'text-slate-500'
-                        }`}>
-                          {formatSmallDate(getTaskDate(t))}
-                        </span>
-                      </div>
-                      
-                      {/* State badge */}
-                      <div className="shrink-0">
-                        {t.estado === 'PENDIENTE' && (
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full transition-colors ${
-                            isPremiumDarkMode
-                              ? 'bg-rose-500/10 border border-rose-500/25 text-rose-400'
-                              : 'bg-rose-50 border border-rose-200 text-rose-700'
-                          }`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                            <span>PENDIENTE</span>
-                          </span>
-                        )}
-                        {t.estado === 'EN_PROCESO' && (
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full transition-colors ${
-                            isPremiumDarkMode
-                              ? 'bg-amber-500/10 border border-amber-500/25 text-amber-400'
-                              : 'bg-amber-50 border border-amber-200 text-amber-850'
-                          }`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                            <span>EN PROCESO</span>
-                          </span>
-                        )}
-                        {(t.estado === 'CULMINADO' || t.estado === 'HECHO') && (
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full transition-colors ${
-                            isPremiumDarkMode
-                              ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-400'
-                              : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                          }`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            <span>CULMINADO</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Responsable & Team */}
-                    <p className={`text-xs font-bold uppercase transition-colors ${
-                      isPremiumDarkMode ? 'text-slate-200' : 'text-slate-900'
-                    }`}>
-                      {t.responsable} • <span className={`font-extrabold transition-colors ${
-                        isPremiumDarkMode ? 'text-sky-400' : 'text-brand-600'
-                      }`}>{t.equipo || 'Sin Equipo'}</span>
-                    </p>
-
-                    {/* Work description */}
-                    <p className={`text-xs mt-2 font-medium leading-relaxed p-2.5 rounded-xl border transition-all ${
-                      isPremiumDarkMode 
-                        ? 'bg-slate-950/40 border-slate-800 text-slate-300' 
-                        : 'bg-slate-50 border border-slate-100 text-slate-700'
-                    }`}>
-                      {t.descripcion}
-                    </p>
-
-                    {/* Secondary details */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2.5 text-[11px]">
-                      {t.falla && (
-                        <div className={`col-span-2 font-semibold ${
-                          isPremiumDarkMode ? 'text-rose-400/90' : 'text-rose-750'
-                        }`}>
-                          <span className="font-bold">Falla:</span> {t.falla}
-                        </div>
-                      )}
-                      {t.tipo && (
-                        <div>
-                          <span className="text-slate-400">Tipo:</span>{' '}
-                          <span className={`font-semibold ${isPremiumDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                            {t.tipo}
-                          </span>
-                        </div>
-                      )}
-                      {t.sede && (
-                        <div>
-                          <span className="text-slate-400">Sede:</span>{' '}
-                          <span className={`font-semibold uppercase ${isPremiumDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                            {t.sede}
-                          </span>
-                        </div>
-                      )}
-                      <div>
-                        <span className="text-slate-400">Frecuencia:</span>{' '}
-                        <span className={`font-semibold ${isPremiumDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                          {t.frecuenciaMeses ? `🔄 ${t.frecuenciaMeses} M` : 'Única'}
-                        </span>
-                      </div>
-                      <div className="col-span-2 flex items-center gap-1.5 mt-1">
-                        <span className="text-slate-400">Próximo:</span>
-                        {renderProximoBadge(t)}
-                      </div>
-                      {t.repuestos && (
-                        <div className={`col-span-2 italic mt-1 ${isPremiumDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                          <span className="text-slate-400 font-normal">Repuestos:</span> {t.repuestos} (Cant: {t.cantidad || '0'})
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Action buttons footer */}
-                    <div className={`flex items-center justify-between border-t mt-3 pt-3 transition-colors ${
-                      isPremiumDarkMode ? 'border-slate-800' : 'border-slate-100/70'
-                    }`}>
-                      <div>
-                        {delayed && (
-                          <span className={`inline-flex items-center gap-1 text-[9px] font-extrabold px-2 py-0.5 rounded-md border animate-pulse transition-colors ${
-                            isPremiumDarkMode
-                              ? 'text-rose-400 bg-rose-500/5 border-rose-500/20'
-                              : 'text-rose-600 bg-rose-50 border border-rose-200'
-                          }`}>
-                            <AlertTriangle className="w-2.5 h-2.5 text-rose-500" />
-                            <span>ENVEJECIDO &gt;7d</span>
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {!isViewer && (
-                          <button
-                            onClick={() => { setEditingTask(t); setIsTaskModalOpen(true); }}
-                            className={`inline-flex items-center gap-1 text-[11px] font-bold p-1 px-2.5 rounded-lg active:scale-95 cursor-pointer transition-all ${
-                              isPremiumDarkMode
-                                ? 'text-sky-400 hover:bg-sky-500/10'
-                                : 'text-sky-600 hover:bg-sky-50'
-                            }`}
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                            <span>Editar</span>
-                          </button>
-                        )}
-                        {!isViewer && (
-                          <button
-                            onClick={() => setConfirmDeleteId(t.id)}
-                            className={`inline-flex items-center gap-1 text-[11px] font-bold p-1 px-2.5 rounded-lg active:scale-95 cursor-pointer transition-all ${
-                              isPremiumDarkMode
-                                ? 'text-rose-400 hover:bg-rose-500/10'
-                                : 'text-rose-600 hover:bg-rose-50'
-                            }`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Eliminar</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-8 text-center">
-                <AlertCircle className="w-8 h-8 text-slate-500 mx-auto mb-2" />
-                <p className={`text-xs font-semibold ${isPremiumDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  No se encontraron tareas registradas con los filtros seleccionados.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* --- MODERN PAGINATION CONTROLS BAR --- */}
-          <div className={`px-6 py-4 border-t flex flex-col sm:flex-row items-center justify-between gap-4 select-none rounded-b-2xl transition-colors duration-300 ${
-            isPremiumDarkMode 
-              ? 'bg-[#0f172a] border-[#1e293b]' 
-              : 'bg-slate-50/50 border-slate-100'
-          }`}>
-            
-            {/* Page Size Selector */}
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-medium transition-colors ${
-                isPremiumDarkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}>Mostrar</span>
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className={`text-xs font-bold rounded-lg p-1 px-2 focus:outline-none focus:border-brand-500 transition-colors ${
-                  isPremiumDarkMode
-                    ? 'bg-[#0b0f19] border-[#1e293b] text-slate-200'
-                    : 'bg-white border-slate-200 text-slate-700'
-                }`}
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-              <span className={`text-xs font-medium transition-colors ${
-                isPremiumDarkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}>registros</span>
-            </div>
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1">
-                
-                {/* Button First Page */}
-                <button
-                  onClick={() => setCurrentPage(1)}
-                  disabled={currentPage === 1}
-                  className={`p-1.5 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer ${
-                    isPremiumDarkMode
-                      ? 'border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800'
-                  }`}
-                  title="Primera página"
-                >
-                  <ChevronsLeft className="w-4 h-4" />
-                </button>
-
-                {/* Button Previous Page */}
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className={`p-1.5 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer ${
-                    isPremiumDarkMode
-                      ? 'border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800'
-                  }`}
-                  title="Página anterior"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                {/* Page Indices List */}
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((idx) => {
-                  // Only show current page, plus/minus 1 adjacent pages for compact visual rendering
-                  const show = idx === 1 || idx === totalPages || Math.abs(idx - currentPage) <= 1;
-                  if (!show) {
-                    if (idx === 2 || idx === totalPages - 1) {
-                      return <span key={`ellipsis-${idx}`} className={`px-1.5 text-xs ${isPremiumDarkMode ? 'text-slate-650' : 'text-slate-400'}`}>...</span>;
-                    }
-                    return null;
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentPage(idx)}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                        idx === currentPage
-                          ? isPremiumDarkMode
-                            ? 'bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/20'
-                            : 'bg-brand-600 text-white border-brand-500 shadow-md shadow-brand-500/10'
-                          : isPremiumDarkMode
-                          ? 'bg-[#0b0f19] hover:bg-slate-800/50 text-slate-300 border-[#1e293b] hover:text-slate-100'
-                          : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-800'
-                      }`}
-                    >
-                      {idx}
-                    </button>
-                  );
-                })}
-
-                {/* Button Next Page */}
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className={`p-1.5 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer ${
-                    isPremiumDarkMode
-                      ? 'border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800'
-                  }`}
-                  title="Página siguiente"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-
-                {/* Button Last Page */}
-                <button
-                  onClick={() => setCurrentPage(totalPages)}
-                  disabled={currentPage === totalPages}
-                  className={`p-1.5 rounded-lg border disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer ${
-                    isPremiumDarkMode
-                      ? 'border-[#1e293b] bg-[#0b0f19] hover:bg-slate-800/60 text-slate-400 hover:text-slate-200'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800'
-                  }`}
-                  title="Última página"
-                >
-                  <ChevronsRight className="w-4 h-4" />
-                </button>
 
               </div>
-            )}
-
-          </div>
-
-        </section>
-
-
             </div>
           )}
       </main>
@@ -3343,10 +3701,11 @@ export default function Dashboard() {
       {/* Task Modal (Create & Edit) */}
       <TaskModal
         isOpen={isTaskModalOpen}
-        title={editingTask ? 'Editar Tarea' : 'Crear Nueva Tarea'}
+        title={editingTask ? 'Editar Tarea' : derivedTaskPrefill ? 'Derivar Incidencia a Tarea Correctiva' : 'Crear Nueva Tarea'}
         onClose={() => {
           setIsTaskModalOpen(false);
           setEditingTask(null);
+          setDerivedTaskPrefill(null);
         }}
       >
         <TaskForm
@@ -3385,6 +3744,8 @@ export default function Dashboard() {
                   frecuenciaHrs: editingTask.frecuenciaHrs,
                   proximoMantenimientoHrs: editingTask.proximoMantenimientoHrs
                 }
+              : derivedTaskPrefill
+              ? derivedTaskPrefill
               : selectedEquipoFilter
               ? {
                   responsable: '',

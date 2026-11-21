@@ -13,7 +13,8 @@ import {
   ChevronRight,
   ClipboardList,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
+  AlertTriangle
 } from 'lucide-react';
 
 interface MtoSidebarProps {
@@ -22,8 +23,8 @@ interface MtoSidebarProps {
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   userRole?: string;
-  activeSection?: 'dashboard' | 'tareas';
-  onSelectSection?: (section: 'dashboard' | 'tareas') => void;
+  activeSection?: 'dashboard' | 'tareas' | 'incidencias';
+  onSelectSection?: (section: 'dashboard' | 'tareas' | 'incidencias') => void;
 }
 
 export default function MtoSidebar({
@@ -54,6 +55,14 @@ export default function MtoSidebar({
       icon: ClipboardList,
       active: isHome ? activeSection === 'tareas' : false,
       onClick: isHome && onSelectSection ? () => onSelectSection('tareas') : undefined
+    },
+    {
+      id: 'incidencias',
+      name: 'Incidencias de Planta',
+      href: '/?tab=incidencias',
+      icon: AlertTriangle,
+      active: isHome ? activeSection === 'incidencias' : false,
+      onClick: isHome && onSelectSection ? () => onSelectSection('incidencias') : undefined
     },
     {
       id: 'repuestos',
@@ -121,27 +130,44 @@ export default function MtoSidebar({
         <nav className="flex-1 py-3 px-2 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const handleClick = (e: React.MouseEvent) => {
-              if (item.onClick) {
-                e.preventDefault();
-                item.onClick();
-              }
-              onCloseMobile();
-            };
+            const itemClass = `w-full flex items-center rounded-xl py-2.5 text-xs font-medium transition-all cursor-pointer ${
+              collapsed ? 'justify-center px-0' : 'space-x-3 px-3'
+            } ${
+              item.active
+                ? 'bg-gradient-to-r from-blue-600/30 to-indigo-600/20 text-white border border-blue-500/30 shadow-md shadow-blue-500/5 font-bold'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-[#121c33]/70'
+            }`;
+
+            if (item.onClick) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    item.onClick?.();
+                    onCloseMobile();
+                  }}
+                  title={collapsed ? item.name : undefined}
+                  className={itemClass}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      item.active ? 'text-cyan-400' : 'text-slate-400'
+                    }`}
+                  />
+                  {!collapsed && <span className="truncate">{item.name}</span>}
+                </button>
+              );
+            }
 
             return (
               <Link
                 key={item.id}
                 href={item.href}
-                onClick={handleClick}
+                prefetch={true}
+                onClick={() => onCloseMobile()}
                 title={collapsed ? item.name : undefined}
-                className={`flex items-center rounded-xl py-2.5 text-xs font-medium transition-all ${
-                  collapsed ? 'justify-center px-0' : 'space-x-3 px-3'
-                } ${
-                  item.active
-                    ? 'bg-gradient-to-r from-blue-600/30 to-indigo-600/20 text-white border border-blue-500/30 shadow-md shadow-blue-500/5 font-bold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-[#121c33]/70'
-                }`}
+                className={itemClass}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
