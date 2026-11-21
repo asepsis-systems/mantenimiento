@@ -24,6 +24,10 @@ export async function PUT(
     const prev = existingRows[0];
 
     const todayStr = new Date().toISOString().split('T')[0];
+    const fecha = body.fecha ?? prev.fecha;
+    const turno = body.turno !== undefined ? body.turno : prev.turno;
+    const horaSuceso =
+      body.horaSuceso !== undefined ? (body.horaSuceso ? String(body.horaSuceso).trim().slice(0, 10) : null) : prev.horaSuceso;
     const sede = body.sede ?? prev.sede;
     const equipo = body.equipo ?? prev.equipo;
     const prioridad = body.prioridad ?? prev.prioridad;
@@ -65,11 +69,14 @@ export async function PUT(
 
     await db.$executeRawUnsafe(
       `UPDATE MtoIncidencia
-       SET sede = ?, equipo = ?, prioridad = ?, etapa = ?,
+       SET fecha = ?, turno = ?, horaSuceso = ?, sede = ?, equipo = ?, prioridad = ?, etapa = ?,
            ocurrencia = ?, causa = ?, accionesInmediatas = ?, accionesCorrectivas = ?,
            reportadoPor = ?, responsable = ?, estado = ?, fechaCierre = ?,
            evidenciasJson = ?, tareaDerivadaId = ?
        WHERE id = ?`,
+      fecha,
+      turno || null,
+      horaSuceso,
       sede,
       equipo,
       prioridad,

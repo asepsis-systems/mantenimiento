@@ -4,6 +4,34 @@ import crypto from 'crypto';
 
 let tableInitialized = false;
 
+function getLimaTimeInfo() {
+  const now = new Date();
+  const timeParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(now);
+  const hh = timeParts.find((p) => p.type === 'hour')?.value || '00';
+  const mm = timeParts.find((p) => p.type === 'minute')?.value || '00';
+  const hourNum = parseInt(hh, 10);
+  const defaultTurno =
+    hourNum >= 6 && hourNum < 14
+      ? 'Mañana'
+      : hourNum >= 14 && hourNum < 22
+      ? 'Tarde'
+      : 'Noche';
+
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(now);
+
+  return { horaRegistro: `${hh}:${mm}`, defaultTurno, todayLima: dateParts };
+}
+
 export async function ensureIncidenciasTable() {
   if (tableInitialized) return;
   await db.$executeRawUnsafe(`
@@ -11,6 +39,9 @@ export async function ensureIncidenciasTable() {
       id VARCHAR(64) NOT NULL PRIMARY KEY,
       codigo VARCHAR(32) NOT NULL,
       fecha VARCHAR(20) NOT NULL,
+      turno VARCHAR(20) NULL,
+      horaSuceso VARCHAR(10) NULL,
+      horaRegistro VARCHAR(10) NULL,
       sede VARCHAR(50) NOT NULL DEFAULT 'Lima',
       equipo VARCHAR(255) NOT NULL,
       prioridad VARCHAR(30) NOT NULL DEFAULT 'Media',
@@ -29,6 +60,21 @@ export async function ensureIncidenciasTable() {
       updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Safe auto-migration for existing tables
+  const extraCols = [
+    `ALTER TABLE MtoIncidencia ADD COLUMN turno VARCHAR(20) NULL AFTER fecha`,
+    `ALTER TABLE MtoIncidencia ADD COLUMN horaSuceso VARCHAR(10) NULL AFTER turno`,
+    `ALTER TABLE MtoIncidencia ADD COLUMN horaRegistro VARCHAR(10) NULL AFTER horaSuceso`
+  ];
+  for (const sql of extraCols) {
+    try {
+      await db.$executeRawUnsafe(sql);
+    } catch {
+      // Column already exists
+    }
+  }
+
   tableInitialized = true;
 }
 
@@ -51,6 +97,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       fecha,
+      turno,
+      horaSuceso,
       sede,
       equipo,
       prioridad,
@@ -74,8 +122,10 @@ export async function POST(request: NextRequest) {
     }
 
     const id = crypto.randomUUID();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const incFecha = fecha || todayStr;
+    const { horaRegistro, defaultTurno, todayLima } = getLimaTimeInfo();
+    const incFecha = fecha || todayLima;
+    const incTurno = turno || defaultTurno;
+    const incHoraSuceso = horaSuceso ? String(horaSuceso).trim().slice(0, 10) : null;
     const yearStr = incFecha.substring(0, 4) || String(new Date().getFullYear());
 
     // Calculate next sequential code INC-MTO-YYYY-NNN
@@ -94,18 +144,21 @@ export async function POST(request: NextRequest) {
     }
     const codigo = `INC-MTO-${yearStr}-${String(nextNum).padStart(3, '0')}`;
     const estado = cerrada ? 'CERRADA' : 'ABIERTA';
-    const finalFechaCierre = cerrada ? (fechaCierre || todayStr) : (fechaCierre || null);
+    const finalFechaCierre = cerrada ? (fechaCierre || todayLima) : (fechaCierre || null);
     const evidenciasJson = Array.isArray(evidencias) ? JSON.stringify(evidencias) : null;
 
     await db.$executeRawUnsafe(
       `INSERT INTO MtoIncidencia (
-        id, codigo, fecha, sede, equipo, prioridad, etapa,
+        id, codigo, fecha, turno, horaSuceso, horaRegistro, sede, equipo, prioridad, etapa,
         ocurrencia, causa, accionesInmediatas, accionesCorrectivas,
         reportadoPor, responsable, estado, fechaCierre, evidenciasJson
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       codigo,
       incFecha,
+      incTurno,
+      incHoraSuceso,
+      horaRegistro,
       sede,
       equipo,
       prioridad || 'Media',

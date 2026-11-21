@@ -31,6 +31,9 @@ export interface IncidenciaMto {
   id: string;
   codigo: string;
   fecha: string;
+  turno?: string | null;
+  horaSuceso?: string | null;
+  horaRegistro?: string | null;
   sede: string;
   equipo: string;
   prioridad: string;
@@ -84,6 +87,38 @@ const PRIORIDADES = [
   { id: 'Crítica', label: 'Crítica', badge: 'bg-rose-500/15 border-rose-500/40 text-rose-400' },
 ];
 
+const TURNOS = [
+  { id: 'Mañana', label: 'Mañana', badge: 'bg-amber-500/15 border-amber-500/35 text-amber-300' },
+  { id: 'Tarde', label: 'Tarde', badge: 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300' },
+  { id: 'Noche', label: 'Noche', badge: 'bg-indigo-500/15 border-indigo-500/35 text-indigo-300' },
+];
+
+function getCurrentTimeHHMM(): string {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function getDefaultTurno(): string {
+  const h = new Date().getHours();
+  if (h >= 6 && h < 14) return 'Mañana';
+  if (h >= 14 && h < 22) return 'Tarde';
+  return 'Noche';
+}
+
+function formatHoraRegistro(inc: IncidenciaMto): string {
+  if (inc.horaRegistro) return inc.horaRegistro;
+  if (!inc.createdAt) return '—';
+  const d = new Date(inc.createdAt);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleTimeString('es-PE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+}
+
 function parseEvidencias(jsonStr?: string | null): EvidenciaItem[] {
   if (!jsonStr) return [];
   try {
@@ -110,6 +145,7 @@ export default function MtoIncidenciasSection({
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [etapaFilter, setEtapaFilter] = useState('');
+  const [turnoFilter, setTurnoFilter] = useState('');
   const [estadoFilter, setEstadoFilter] = useState<'ALL' | 'ABIERTA' | 'CERRADA'>('ALL');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -128,6 +164,8 @@ export default function MtoIncidenciasSection({
   const [formEquipoCustom, setFormEquipoCustom] = useState('');
   const [formPrioridad, setFormPrioridad] = useState('Media');
   const [formEtapa, setFormEtapa] = useState('Esterilización');
+  const [formTurno, setFormTurno] = useState(getDefaultTurno());
+  const [formHoraSuceso, setFormHoraSuceso] = useState('');
   const [formOcurrencia, setFormOcurrencia] = useState('');
   const [formCausa, setFormCausa] = useState('');
   const [formAccionesInmediatas, setFormAccionesInmediatas] = useState('');
@@ -147,6 +185,8 @@ export default function MtoIncidenciasSection({
     setFormEquipoCustom('');
     setFormPrioridad('Media');
     setFormEtapa('Esterilización');
+    setFormTurno(getDefaultTurno());
+    setFormHoraSuceso(getCurrentTimeHHMM());
     setFormOcurrencia('');
     setFormCausa('');
     setFormAccionesInmediatas('');
@@ -173,6 +213,8 @@ export default function MtoIncidenciasSection({
     }
     setFormPrioridad(inc.prioridad || 'Media');
     setFormEtapa(inc.etapa || 'Esterilización');
+    setFormTurno(inc.turno || getDefaultTurno());
+    setFormHoraSuceso(inc.horaSuceso || '');
     setFormOcurrencia(inc.ocurrencia || '');
     setFormCausa(inc.causa || '');
     setFormAccionesInmediatas(inc.accionesInmediatas || '');
@@ -262,6 +304,8 @@ export default function MtoIncidenciasSection({
     try {
       const payload = {
         fecha: formFecha || todayStr,
+        turno: formTurno,
+        horaSuceso: formHoraSuceso || null,
         sede: formSede,
         equipo: finalEquipo,
         prioridad: formPrioridad,
@@ -369,6 +413,9 @@ export default function MtoIncidenciasSection({
       if (etapaFilter && (inc.etapa || '').toLowerCase() !== etapaFilter.toLowerCase()) {
         return false;
       }
+      if (turnoFilter && (inc.turno || '').toLowerCase() !== turnoFilter.toLowerCase()) {
+        return false;
+      }
       if (estadoFilter !== 'ALL' && inc.estado !== estadoFilter) {
         return false;
       }
@@ -387,12 +434,13 @@ export default function MtoIncidenciasSection({
           (inc.causa || '').toLowerCase().includes(q) ||
           (inc.responsable || '').toLowerCase().includes(q) ||
           (inc.reportadoPor || '').toLowerCase().includes(q) ||
-          (inc.etapa || '').toLowerCase().includes(q);
+          (inc.etapa || '').toLowerCase().includes(q) ||
+          (inc.turno || '').toLowerCase().includes(q);
         if (!match) return false;
       }
       return true;
     });
-  }, [incidencias, globalSedeFilter, etapaFilter, estadoFilter, fromDate, toDate, searchQuery]);
+  }, [incidencias, globalSedeFilter, etapaFilter, turnoFilter, estadoFilter, fromDate, toDate, searchQuery]);
 
   // KPI Counters
   const totalCount = incidencias.length;
@@ -412,7 +460,7 @@ export default function MtoIncidenciasSection({
       .map(
         (inc) => `
         <tr>
-          <td style="padding:8px;border:1px solid #cbd5e1;font-weight:bold;color:#b45309;">${esc(inc.codigo)}<br/><span style="font-weight:normal;color:#64748b;font-size:10px;">${esc(inc.fecha)}</span></td>
+          <td style="padding:8px;border:1px solid #cbd5e1;font-weight:bold;color:#b45309;">${esc(inc.codigo)}<br/><span style="font-weight:normal;color:#64748b;font-size:10px;">${esc(inc.fecha)} • Turno: ${esc(inc.turno || '—')}</span><br/><span style="font-weight:normal;color:#475569;font-size:9px;">Suceso: ${esc(inc.horaSuceso || '—')} | Reg: ${esc(formatHoraRegistro(inc))}</span></td>
           <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${esc(inc.sede)}</td>
           <td style="padding:8px;border:1px solid #cbd5e1;font-weight:bold;color:#0369a1;">${esc(inc.equipo)}<br/><span style="font-weight:normal;color:#64748b;font-size:10px;">Prioridad: ${esc(inc.prioridad)}</span></td>
           <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${esc(inc.etapa)}</td>
@@ -481,6 +529,9 @@ export default function MtoIncidenciasSection({
         <tr>
           <td>${esc(inc.codigo)}</td>
           <td>${esc(inc.fecha)}</td>
+          <td>${esc(inc.turno || '')}</td>
+          <td>${esc(inc.horaSuceso || '')}</td>
+          <td>${esc(formatHoraRegistro(inc))}</td>
           <td>${esc(inc.sede)}</td>
           <td>${esc(inc.equipo)}</td>
           <td>${esc(inc.prioridad)}</td>
@@ -506,6 +557,9 @@ export default function MtoIncidenciasSection({
             <tr style="background:#0f172a;color:#ffffff;font-weight:bold;">
               <th>CÓDIGO</th>
               <th>FECHA</th>
+              <th>TURNO</th>
+              <th>HORA SUCESO</th>
+              <th>HORA REGISTRO</th>
               <th>SEDE</th>
               <th>EQUIPO / MÁQUINA</th>
               <th>PRIORIDAD</th>
@@ -716,12 +770,26 @@ export default function MtoIncidenciasSection({
           <select
             value={etapaFilter}
             onChange={(e) => setEtapaFilter(e.target.value)}
-            className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[180px]"
+            className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[160px]"
           >
             <option value="">Todas las Etapas</option>
             {ETAPAS_PLANTA.map((et) => (
               <option key={et.id} value={et.id}>
                 {et.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Selector de Turno */}
+          <select
+            value={turnoFilter}
+            onChange={(e) => setTurnoFilter(e.target.value)}
+            className="bg-[#111827] border border-[#374151] hover:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[140px]"
+          >
+            <option value="">Todos los Turnos</option>
+            {TURNOS.map((t) => (
+              <option key={t.id} value={t.id}>
+                Turno {t.label}
               </option>
             ))}
           </select>
@@ -777,13 +845,14 @@ export default function MtoIncidenciasSection({
           </div>
 
           <div className="flex items-center gap-2">
-            {(searchQuery || globalSedeFilter || etapaFilter || estadoFilter !== 'ALL' || fromDate || toDate) && (
+            {(searchQuery || globalSedeFilter || etapaFilter || turnoFilter || estadoFilter !== 'ALL' || fromDate || toDate) && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
                   onGlobalSedeChange(null);
                   setEtapaFilter('');
+                  setTurnoFilter('');
                   setEstadoFilter('ALL');
                   setFromDate('');
                   setToDate('');
@@ -834,13 +903,27 @@ export default function MtoIncidenciasSection({
                       onClick={() => setViewingIncidencia(inc)}
                       className="hover:bg-[#10192e] transition-colors duration-150 cursor-pointer"
                     >
-                      {/* 1. CÓDIGO / FECHA */}
+                      {/* 1. CÓDIGO / FECHA / TURNO / HORAS */}
                       <td className="px-5 py-4 align-middle">
                         <div className="font-extrabold text-xs text-amber-400 tracking-wide">
                           {inc.codigo}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                          {inc.fecha}
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="text-[11px] text-slate-400 font-mono">{inc.fecha}</span>
+                          {inc.turno && (
+                            <span
+                              className={`inline-flex px-1.5 py-0.2 rounded text-[9px] font-bold border ${
+                                TURNOS.find((t) => t.id === inc.turno)?.badge ||
+                                'bg-slate-800 border-slate-700 text-slate-300'
+                              }`}
+                            >
+                              {inc.turno}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                          Suceso: <span className="text-slate-300">{inc.horaSuceso || '—'}</span> • Reg:{' '}
+                          <span className="text-cyan-400">{formatHoraRegistro(inc)}</span>
                         </div>
                       </td>
 
@@ -1087,6 +1170,70 @@ export default function MtoIncidenciasSection({
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              {/* Fila de Turno, Fecha, Hora del Suceso y Hora de Registro (Automática) */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 bg-[#1F2937]/70 border border-[#374151] rounded-xl p-3.5">
+                <div className="sm:col-span-1">
+                  <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                    Turno <span className="text-amber-400">*</span>
+                  </label>
+                  <div className="grid grid-cols-3 gap-1 bg-[#111827] p-1 rounded-xl border border-[#374151]">
+                    {TURNOS.map((t) => {
+                      const active = formTurno === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setFormTurno(t.id)}
+                          className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#06B6D4] text-[#082F49] shadow-sm'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                    Fecha del Suceso
+                  </label>
+                  <input
+                    type="date"
+                    value={formFecha}
+                    onChange={(e) => setFormFecha(e.target.value)}
+                    className="w-full bg-[#111827] border border-[#374151] rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 focus:outline-none focus:border-[#06B6D4] [color-scheme:dark]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                    Hora del Suceso
+                  </label>
+                  <input
+                    type="time"
+                    value={formHoraSuceso}
+                    onChange={(e) => setFormHoraSuceso(e.target.value)}
+                    className="w-full bg-[#111827] border border-[#374151] rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 focus:outline-none focus:border-[#06B6D4] [color-scheme:dark]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-400 block mb-1.5 flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[#06B6D4]" />
+                    <span>Hora de Registro</span>
+                  </label>
+                  <div className="w-full bg-[#111827]/70 border border-[#374151]/80 rounded-xl px-3 py-2 text-xs font-mono font-semibold text-[#06B6D4] select-none">
+                    {editingIncidencia
+                      ? formatHoraRegistro(editingIncidencia)
+                      : 'Automática al grabar'}
+                  </div>
                 </div>
               </div>
 
@@ -1341,11 +1488,25 @@ export default function MtoIncidenciasSection({
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Fecha de registro: {viewingIncidencia.fecha}</span>
+                <p className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#06B6D4]" />
+                    <span>Fecha: <strong className="text-slate-200">{viewingIncidencia.fecha}</strong></span>
+                  </span>
+                  {viewingIncidencia.turno && (
+                    <span>
+                      • Turno: <strong className="text-slate-200">{viewingIncidencia.turno}</strong>
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    • <Clock className="w-3 h-3 text-amber-400" />
+                    <span>Suceso: <strong className="text-slate-200 font-mono">{viewingIncidencia.horaSuceso || '—'}</strong></span>
+                  </span>
+                  <span>
+                    • Registro: <strong className="text-[#06B6D4] font-mono">{formatHoraRegistro(viewingIncidencia)}</strong>
+                  </span>
                   {viewingIncidencia.fechaCierre && (
-                    <span>• Cierre: {viewingIncidencia.fechaCierre}</span>
+                    <span>• Cierre: <strong className="text-emerald-400">{viewingIncidencia.fechaCierre}</strong></span>
                   )}
                 </p>
               </div>
