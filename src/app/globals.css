@@ -145,10 +145,10 @@ html.light-clinical [class*="bg-slate-700"] {
   background-color: #ffffff !important;
 }
 
-/* 2. Fondo general de página: gris-azulado suave #E8EEF5 para que las tarjetas blancas resalten sin encandilar */
+/* 2. Fondo general de página: gris-azulado suave #E5ECF4 para que las tarjetas blancas resalten sin encandilar */
 html.light-clinical main,
 html.light-clinical .min-h-screen {
-  background-color: #e8eef5 !important;
+  background-color: #e5ecf4 !important;
 }
 
 /* 3. Navbar y Sidebar ligeramente tintados */
@@ -158,22 +158,42 @@ html.light-clinical header {
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
 html.light-clinical aside {
-  background-color: #f4f7fb !important;
+  background-color: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
 }
 
-/* 4. Cabeceras de tabla, divisores de fecha y sub-paneles en #E2E8F0 / #F1F5F9 */
-html.light-clinical thead tr,
+/* 4. Cabeceras de tabla (#D8E2EE bien definida como propuesta), divisores de fecha y cabeceras con gradiente oscuro */
+html.light-clinical thead tr {
+  background-color: #d8e2ee !important;
+}
+html.light-clinical thead th {
+  color: #1e293b !important;
+}
+html.light-clinical [class*="from-[#1"],
+html.light-clinical [class*="from-[#0"] {
+  background-image: none !important;
+  background-color: #e2e8f0 !important;
+}
 html.light-clinical [class*="bg-[#0e182c"],
 html.light-clinical [class*="bg-[#0e172b"],
 html.light-clinical [class*="bg-[#142038"],
 html.light-clinical [class*="bg-[#142240"],
 html.light-clinical [class*="bg-[#152039"],
 html.light-clinical [class*="bg-[#182232"] {
-  background-color: #eef2f7 !important;
+  background-color: #e9eff6 !important;
 }
 
-/* 5. Filas de estado en Tareas de Planta (vencidas, culminadas, en proceso) */
+/* 5. Filas de estado en Tareas de Planta y badges oscuros (Envejecido >7d, etc.) */
+html.light-clinical [class*="bg-rose-9"],
+html.light-clinical [class*="bg-red-9"] {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #9f1239 !important;
+}
+html.light-clinical [class*="bg-rose-9"] *,
+html.light-clinical [class*="bg-red-9"] * {
+  color: #9f1239 !important;
+}
 html.light-clinical [class*="bg-[#1e1320"],
 html.light-clinical [class*="bg-[#1b1429"] {
   background-color: #fff1f2 !important;
@@ -188,6 +208,21 @@ html.light-clinical [class*="bg-[#221a14"] {
 }
 html.light-clinical [class*="bg-[#0f222e"] {
   background-color: #ecfeff !important;
+}
+
+/* 5b. Modales: backdrop translúcido difuminado (nunca blanco sólido) + barra superior oscura elegante */
+html.light-clinical .fixed.inset-0 {
+  background-color: rgba(15, 23, 42, 0.28) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+}
+html.light-clinical .fixed.inset-0 > div:not(.absolute) {
+  background-color: #ffffff !important;
+  border-top: 4px solid #0f172a !important;
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.2) !important;
+}
+html.light-clinical tbody tr:nth-child(even) {
+  background-color: #f8fafc !important;
 }
 
 /* 6. Inputs, selects y textareas con fondo claro y borde nítido */
@@ -223,6 +258,15 @@ html.light-clinical [class*="border-slate-7"],
 html.light-clinical [class*="border-slate-8"],
 html.light-clinical [class*="border-white/"] {
   border-color: #cbd5e1 !important;
+}
+html.light-clinical .border-l-blue-500 {
+  border-left-color: #2563eb !important;
+}
+html.light-clinical .border-l-rose-500 {
+  border-left-color: #e11d48 !important;
+}
+html.light-clinical .border-l-amber-500 {
+  border-left-color: #d97706 !important;
 }
 html.light-clinical [class*="divide-slate-8"] > :not([hidden]) ~ :not([hidden]) {
   border-color: #e2e8f0 !important;

@@ -936,7 +936,7 @@ export default function LicensesPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6">
-          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] border-l-4 border-l-blue-500 p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Licencias</p>
               <p className="text-2xl sm:text-3xl font-black text-white mt-1">{totalLic} <span className="text-xs font-normal text-slate-400">registros</span></p>
@@ -946,17 +946,17 @@ export default function LicensesPage() {
               <FileCheck className="w-6 h-6" />
             </div>
           </div>
-          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] border-l-4 border-l-rose-500 p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Licencias Vencidas</p>
               <p className={`text-2xl sm:text-3xl font-black mt-1 ${expiredLic > 0 ? 'text-rose-400' : 'text-white'}`}>{expiredLic} <span className="text-xs font-normal text-slate-400">críticas</span></p>
               <p className="text-[11px] text-rose-400 mt-0.5">{expiredLic > 0 ? 'Requiere atención urgente' : 'Sin alertas críticas'}</p>
             </div>
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${expiredLic > 0 ? 'bg-rose-500/10 border border-rose-500/20 text-rose-400 animate-pulse shadow-md shadow-rose-500/10' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400'}`}>
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${expiredLic > 0 ? 'bg-rose-500/10 border border-rose-500/20 text-rose-400 animate-pulse shadow-md shadow-rose-500/10' : 'bg-rose-500/10 border border-rose-500/20 text-rose-400'}`}>
               <AlertTriangle className="w-6 h-6" />
             </div>
           </div>
-          <div className="bg-[#111827] rounded-2xl border border-[#374151] p-5 flex items-center justify-between shadow-lg">
+          <div className="bg-[#111827] rounded-2xl border border-[#374151] border-l-4 border-l-amber-500 p-5 flex items-center justify-between shadow-lg">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pendientes por vencer</p>
               <p className="text-2xl sm:text-3xl font-black text-white mt-1">{pendingLic} <span className="text-xs font-normal text-slate-400">próximos</span></p>
