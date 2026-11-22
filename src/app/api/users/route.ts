@@ -128,7 +128,9 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { id, username, name, password, role } = body;
+    const { searchParams } = new URL(request.url);
+    const id = body.id || searchParams.get('id');
+    const { username, name, password, role } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'El ID del usuario es obligatorio' }, { status: 400 });

@@ -174,6 +174,8 @@ export default function UserManagement() {
         }
       } else {
         const payload: any = {
+          id: editingUserId,
+          username: formUsername,
           name: formName,
           role: formRole,
         };
