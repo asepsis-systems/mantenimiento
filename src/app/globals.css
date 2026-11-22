@@ -77,6 +77,190 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+/* ============================================================================
+   TEMA 2: CLÍNICO CLARO (Light Mode — activado con html.light-clinical)
+   Fondo #F8FAFC | Tarjetas/Sidebar/Navbar #FFFFFF | Bordes #E2E8F0 | Texto #0F172A
+   ============================================================================ */
+html.light-clinical {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --border-subtle: #e2e8f0;
+  color-scheme: light;
+}
+
+html.light-clinical body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(8, 145, 178, 0.06) 0, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0, transparent 48%) !important;
+}
+
+html.light-clinical ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.light-clinical ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+html.light-clinical ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html.light-clinical input[type="date"]::-webkit-calendar-picker-indicator,
+html.light-clinical input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: none;
+}
+
+html.light-clinical .glass-panel {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* Base canvas backgrounds (#111827) -> #F8FAFC (o #FFFFFF en tarjetas/modales) */
+html.light-clinical main,
+html.light-clinical .bg-\[\#111827\] {
+  background-color: #f8fafc !important;
+}
+
+html.light-clinical section.bg-\[\#111827\],
+html.light-clinical button.bg-\[\#111827\],
+html.light-clinical div.rounded-2xl.bg-\[\#111827\],
+html.light-clinical div.rounded-xl.bg-\[\#111827\],
+html.light-clinical form .bg-\[\#111827\],
+html.light-clinical input.bg-\[\#111827\],
+html.light-clinical select.bg-\[\#111827\],
+html.light-clinical textarea.bg-\[\#111827\] {
+  background-color: #ffffff !important;
+}
+
+/* Cards, Sidebar, Navbar, Modals (#1F2937, #182232, #263346, #0e172b) -> #FFFFFF / #F1F5F9 */
+html.light-clinical header,
+html.light-clinical aside,
+html.light-clinical .bg-\[\#1F2937\],
+html.light-clinical .bg-\[\#1F2937\]\/95,
+html.light-clinical .bg-\[\#1F2937\]\/70,
+html.light-clinical .bg-\[\#1F2937\]\/80,
+html.light-clinical .bg-\[\#1f2937\] {
+  background-color: #ffffff !important;
+}
+
+html.light-clinical .bg-\[\#182232\],
+html.light-clinical .bg-\[\#263346\],
+html.light-clinical .bg-\[\#243042\],
+html.light-clinical .bg-\[\#0e172b\],
+html.light-clinical .bg-\[\#161f33\],
+html.light-clinical .bg-\[\#131e36\],
+html.light-clinical .bg-\[\#10192e\],
+html.light-clinical .bg-slate-800,
+html.light-clinical .bg-slate-800\/80,
+html.light-clinical .bg-slate-800\/60,
+html.light-clinical .bg-slate-800\/40,
+html.light-clinical thead tr {
+  background-color: #f1f5f9 !important;
+}
+
+html.light-clinical .hover\:bg-\[\#182232\]:hover,
+html.light-clinical .hover\:bg-\[\#1F2937\]:hover,
+html.light-clinical .hover\:bg-\[\#10192e\]:hover,
+html.light-clinical .hover\:bg-slate-800:hover,
+html.light-clinical .hover\:bg-slate-700:hover,
+html.light-clinical tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Borders */
+html.light-clinical .border-\[\#374151\],
+html.light-clinical .border-slate-700,
+html.light-clinical .border-slate-700\/80,
+html.light-clinical .border-slate-700\/60,
+html.light-clinical .border-slate-800,
+html.light-clinical .border-white\/5,
+html.light-clinical .border-white\/10 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light-clinical .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+
+/* Text colors (high contrast clinical slate) */
+html.light-clinical .text-white,
+html.light-clinical .text-\[\#F9FAFB\],
+html.light-clinical .text-slate-100,
+html.light-clinical .text-slate-200 {
+  color: #0f172a !important;
+}
+
+html.light-clinical .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light-clinical .text-slate-400,
+html.light-clinical .text-\[\#9CA3AF\] {
+  color: #475569 !important;
+}
+
+html.light-clinical .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Keep crisp contrast on solid accent buttons */
+html.light-clinical .bg-\[\#06B6D4\],
+html.light-clinical .bg-amber-500 {
+  color: #082f49 !important;
+}
+html.light-clinical .bg-\[\#06B6D4\] *,
+html.light-clinical .bg-amber-500 * {
+  color: #082f49 !important;
+}
+html.light-clinical .from-blue-600,
+html.light-clinical .bg-rose-600,
+html.light-clinical .bg-emerald-600 {
+  color: #ffffff !important;
+}
+html.light-clinical .from-blue-600 *,
+html.light-clinical .bg-rose-600 *,
+html.light-clinical .bg-emerald-600 * {
+  color: #ffffff !important;
+}
+
+/* Accent text readability on light surfaces */
+html.light-clinical .text-cyan-400,
+html.light-clinical .text-sky-400,
+html.light-clinical .text-sky-300,
+html.light-clinical .text-\[\#06B6D4\] {
+  color: #0e7490 !important;
+}
+html.light-clinical .text-emerald-400,
+html.light-clinical .text-emerald-300 {
+  color: #047857 !important;
+}
+html.light-clinical .text-amber-400,
+html.light-clinical .text-amber-300 {
+  color: #b45309 !important;
+}
+html.light-clinical .text-rose-400 {
+  color: #be123c !important;
+}
+html.light-clinical .bg-\[\#072a24\] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+
+/* Native select option backgrounds in light mode */
+html.light-clinical option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Subtle elevation for cards on light background */
+html.light-clinical section.rounded-2xl,
+html.light-clinical aside {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
 /* Print optimizations for A4 horizontal layout */
 @media print {
   @page {

@@ -449,10 +449,21 @@ export default function UserManagement() {
                     disabled={modalLoading || (editingUserId === currentUser?.id && formRole !== 'ADMIN')}
                     className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 pl-10 pr-3 text-slate-200 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20"
                   >
-                    <option value="CREATOR">Técnico / Editor (puede crear y modificar reportes)</option>
-                    <option value="VIEWER">Supervisor / Lector (solo puede visualizar y exportar)</option>
-                    <option value="ADMIN">Administrador (control total y gestión de usuarios)</option>
+                    <option value="CREATOR">Técnico / Editor (puede editar todo excepto Usuarios y Roles)</option>
+                    <option value="VIEWER">Supervisor / Lector (solo vista lectura y exportación)</option>
+                    <option value="ADMIN">Administrador (control total + Usuarios y Roles)</option>
                   </select>
+                </div>
+                <div className="mt-2 p-2.5 rounded-xl bg-[#111827] border border-[#374151] text-[11px] text-slate-400 leading-relaxed">
+                  {formRole === 'ADMIN' && (
+                    <span><strong className="text-cyan-400">Administrador:</strong> Acceso total a todos los módulos y único rol autorizado para gestionar Usuarios y Roles.</span>
+                  )}
+                  {formRole === 'CREATOR' && (
+                    <span><strong className="text-emerald-400">Técnico / Editor:</strong> Puede crear, editar y eliminar en Tareas, Incidencias, Repuestos y Registros Generales. No tiene acceso a Usuarios y Roles.</span>
+                  )}
+                  {formRole === 'VIEWER' && (
+                    <span><strong className="text-amber-400">Supervisor / Lector:</strong> Solo vista lectura y descarga de reportes PDF/Excel en todo el sistema. No puede crear, editar ni eliminar registros.</span>
+                  )}
                 </div>
                 {editingUserId === currentUser?.id && (
                   <p className="text-[10px] text-amber-400/80 mt-1">

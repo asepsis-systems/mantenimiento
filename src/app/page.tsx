@@ -1923,60 +1923,6 @@ export default function Dashboard() {
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 bg-[#111827] overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
 
-          {/* Top Pill Navigation Bar: Dashboard | Tareas de Planta | Incidencias de Planta */}
-          <div className="flex flex-wrap items-center gap-2 mb-5 p-1.5 bg-[#1F2937] border border-[#374151] rounded-2xl w-fit shadow-md">
-            <button
-              type="button"
-              onClick={() => handleTabChange('dashboard')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'dashboard'
-                  ? 'bg-[#06B6D4] text-[#082F49] shadow-md shadow-cyan-500/20 font-extrabold'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#182232]'
-              }`}
-            >
-              <LayoutDashboard className={`w-4 h-4 ${activeTab === 'dashboard' ? 'text-[#082F49]' : 'text-[#06B6D4]'}`} />
-              <span>Dashboard</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('tareas')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'tareas'
-                  ? 'bg-[#06B6D4] text-[#082F49] shadow-md shadow-cyan-500/20 font-extrabold'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#182232]'
-              }`}
-            >
-              <ClipboardList className={`w-4 h-4 ${activeTab === 'tareas' ? 'text-[#082F49]' : 'text-[#06B6D4]'}`} />
-              <span>Tareas de Planta</span>
-              <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                activeTab === 'tareas' ? 'bg-[#082F49]/20 text-[#082F49]' : 'bg-[#111827] text-[#06B6D4] border border-[#374151]'
-              }`}>
-                {totalCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('incidencias')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'incidencias'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20 font-extrabold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#1F2937]/70'
-              }`}
-            >
-              <AlertTriangle className={`w-4 h-4 ${activeTab === 'incidencias' ? 'text-slate-950' : 'text-amber-400'}`} />
-              <span>Incidencias de Planta</span>
-              <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                activeTab === 'incidencias'
-                  ? 'bg-[#111827]/25 text-slate-950'
-                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-              }`}>
-                {incidencias.filter((i) => i.estado !== 'CERRADA').length}
-              </span>
-            </button>
-          </div>
-
           {activeTab === 'dashboard' ? (
             <div className="space-y-6">
           

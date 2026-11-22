@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { SEDE_OPTIONS } from '@/config/sedes';
 import {
   Menu,
@@ -10,6 +10,8 @@ import {
   Bell,
   LogOut,
   Plus,
+  Sun,
+  Moon,
   User as UserIcon,
   ChevronDown
 } from 'lucide-react';
@@ -41,6 +43,41 @@ export default function MtoTopNavbar({
   mobileMenuOpen,
   onToggleMobileMenu
 }: MtoTopNavbarProps) {
+  const [isLightMode, setIsLightMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('mto-theme');
+      const light = saved === 'light' || document.documentElement.classList.contains('light-clinical');
+      setIsLightMode(light);
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const nextLight = !isLightMode;
+    setIsLightMode(nextLight);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('mto-theme', nextLight ? 'light' : 'dark');
+      if (nextLight) {
+        document.documentElement.classList.add('light-clinical');
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.remove('light-clinical');
+        document.documentElement.classList.add('dark');
+      }
+    }
+  };
+
+  const getRoleLabel = (role?: string) => {
+    const r = (role || '').toUpperCase();
+    if (r === 'ADMIN') return 'Administrador';
+    if (r === 'VIEWER') return 'Solo lectura';
+    if (r === 'CREATOR' || r === 'EDITOR') return 'Técnico / Editor';
+    return role || 'Usuario';
+  };
+
+  const isViewer = (user?.role || '').toUpperCase() === 'VIEWER';
+
   // Initials for avatar
   const getInitials = (name?: string) => {
     if (!name) return 'US';
@@ -115,10 +152,31 @@ export default function MtoTopNavbar({
         </div>
       </div>
 
-      {/* Right: Action button + Notifications + User Profile + Logout */}
+      {/* Right: Theme Toggle + Action button + User Profile + Logout */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Create Task Button (rendered if handler provided) */}
-        {onOpenCreateTask && (
+        {/* Theme Toggle: Slate Médico (Dark) <-> Clínico Claro (Light) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="py-1.5 px-2.5 rounded-xl bg-[#111827] hover:bg-[#182232] border border-[#374151] text-xs font-bold text-[#F9FAFB] transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          title={isLightMode ? 'Cambiar a Slate Médico (Oscuro)' : 'Cambiar a Clínico Claro'}
+          aria-label="Cambiar tema visual"
+        >
+          {isLightMode ? (
+            <>
+              <Moon className="w-3.5 h-3.5 text-[#0891B2]" />
+              <span className="hidden md:inline">Oscuro</span>
+            </>
+          ) : (
+            <>
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden md:inline">Claro</span>
+            </>
+          )}
+        </button>
+
+        {/* Create Task Button (hidden for VIEWER solo lectura) */}
+        {onOpenCreateTask && !isViewer && (
           <button
             type="button"
             onClick={onOpenCreateTask}
@@ -136,12 +194,14 @@ export default function MtoTopNavbar({
             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#06B6D4] to-[#0891B2] text-[#082F49] flex items-center justify-center font-extrabold text-xs shadow-md shadow-cyan-500/25 shrink-0">
               {getInitials(user.name || user.username)}
             </div>
-            <div className="hidden xl:flex flex-col text-left leading-tight max-w-[130px]">
+            <div className="hidden xl:flex flex-col text-left leading-tight max-w-[140px]">
               <span className="text-xs font-semibold text-[#F9FAFB] truncate" title={user.name}>
                 {user.name || user.username}
               </span>
-              <span className="text-[10px] text-[#9CA3AF] font-medium capitalize truncate">
-                {user.role?.toLowerCase() || 'Usuario'}
+              <span className={`text-[10px] font-semibold truncate ${
+                isViewer ? 'text-amber-400' : 'text-[#9CA3AF]'
+              }`}>
+                {getRoleLabel(user.role)}
               </span>
             </div>
           </div>

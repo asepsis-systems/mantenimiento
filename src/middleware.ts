@@ -38,6 +38,9 @@ export async function middleware(request: NextRequest) {
 
   const decoded = await verifyToken(token);
   if (!decoded) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Sesión expirada o inválida.' }, { status: 401 });
+    }
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.set({
       name: 'session_token',
@@ -47,6 +50,41 @@ export async function middleware(request: NextRequest) {
       expires: new Date(0)
     });
     return response;
+  }
+
+  const userRole = String(decoded.role || '').toUpperCase();
+  const method = request.method.toUpperCase();
+
+  // 1. Solo ADMIN puede acceder a Usuarios y Roles (/users y /api/users)
+  if (pathname === '/users' || pathname.startsWith('/users/')) {
+    if (userRole !== 'ADMIN') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+  }
+  if (pathname === '/api/users' || pathname.startsWith('/api/users/')) {
+    if (userRole !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Acceso denegado. Solo los administradores pueden gestionar usuarios y roles.' },
+        { status: 403 }
+      );
+    }
+  }
+
+  // 2. VIEWER (Solo Lectura) no puede escribir/editar/eliminar en ningún módulo ni abrir páginas de edición
+  if (userRole === 'VIEWER') {
+    if (/^\/reports\/[^/]+\/edit/.test(pathname)) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    if (
+      pathname.startsWith('/api/') &&
+      !pathname.startsWith('/api/auth/') &&
+      ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
+    ) {
+      return NextResponse.json(
+        { error: 'Permiso denegado: tu cuenta tiene rol Solo Lectura.' },
+        { status: 403 }
+      );
+    }
   }
 
   return NextResponse.next();
