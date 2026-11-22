@@ -45,7 +45,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#111827] font-sans selection:bg-brand-500 selection:text-white">
+    <div className="mto-login-dark min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#080d1a] font-sans selection:bg-brand-500 selection:text-white">
       {/* Premium background effects */}
       <div className="absolute top-[-20%] left-[-10%] w-[60%] aspect-square rounded-full bg-gradient-to-tr from-brand-600/35 to-accent-teal/20 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-20%] right-[-10%] w-[50%] aspect-square rounded-full bg-gradient-to-br from-indigo-700/30 to-brand-950/40 blur-[100px] pointer-events-none" />
@@ -62,9 +62,9 @@ export default function LoginPage() {
             style={{ height: '80px', width: 'auto' }}
             className="h-20 w-auto mb-4 object-contain rounded-2xl border border-white/15 shadow-xl"
           />
-          <h1 className="text-2xl font-bold text-white tracking-tight">MANTENIMIENTO-ASEPSIS</h1>
-          <p className="text-xs uppercase tracking-[0.24em] text-brand-200 mt-2 mb-2">
-            MANTENIMIENTO
+          <h1 className="text-2xl font-bold text-white tracking-tight">MTO-ASEPSIS</h1>
+          <p className="text-xs tracking-[0.24em] text-brand-200 mt-2 mb-2">
+            Mantenimiento
           </p>
           <p className="text-xs text-slate-400 mt-1.5 max-w-[280px]">
             Gestión inteligente de control de calidad y almacenamiento documental seguro.
@@ -72,7 +72,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login glassmorphism card */}
-        <div className="bg-[#1F2937]/70 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl shadow-black/40 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150">
+        <div className="mto-login-card bg-[#0f172a]/75 border border-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl shadow-black/40 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150">
           <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
             {/* Error display */}
             {error && (

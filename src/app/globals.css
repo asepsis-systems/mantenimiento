@@ -357,6 +357,38 @@ html.light-clinical div.rounded-2xl.border {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
+/* Mantener pantalla de Login SIEMPRE en azul oscuro (igual que iso.asepsis.pe) */
+html.light-clinical .mto-login-dark {
+  background-color: #080d1a !important;
+  color: #f8fafc !important;
+}
+html.light-clinical .mto-login-dark .mto-login-card {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.light-clinical .mto-login-dark h1,
+html.light-clinical .mto-login-dark .text-white {
+  color: #ffffff !important;
+}
+html.light-clinical .mto-login-dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+html.light-clinical .mto-login-dark .text-slate-500 {
+  color: #64748b !important;
+}
+html.light-clinical .mto-login-dark input {
+  background-color: rgba(17, 24, 39, 0.75) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+html.light-clinical .mto-login-dark input::placeholder {
+  color: #64748b !important;
+}
+html.light-clinical .mto-login-dark button[type="submit"],
+html.light-clinical .mto-login-dark button[type="submit"] * {
+  color: #ffffff !important;
+}
+
 /* Print optimizations for A4 horizontal layout */
 @media print {
   @page {
