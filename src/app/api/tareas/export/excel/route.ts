@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { addFrequency, getPeruTodayStr } from '@/lib/date-utils';
 import ExcelJS from 'exceljs';
 import fs from 'fs';
 import path from 'path';
@@ -176,32 +177,6 @@ const templates: TemplateConfig[] = [
   }
 ];
 
-function addMonths(dateStr: string, months: number): string {
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1; // 0-indexed
-  const day = parseInt(parts[2], 10);
-
-  const date = new Date(year, month, day);
-
-  if (months === -1) {
-    date.setDate(date.getDate() + 7);
-  } else if (months === -2) {
-    date.setDate(date.getDate() + 15);
-  } else {
-    date.setDate(1);
-    date.setMonth(date.getMonth() + months);
-    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    date.setDate(Math.min(day, lastDay));
-  }
-
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
 export async function generateAndSaveExcelConformidad(id: string): Promise<{ success: boolean; error?: string; fileName?: string; buffer?: Buffer }> {
   try {
     const tarea = await db.tarea.findUnique({
@@ -281,8 +256,8 @@ export async function generateAndSaveExcelConformidad(id: string): Promise<{ suc
           name: tarea.equipo || 'EQUIPO_DESCONOCIDO',
           entity: 'POR ESPECIFICAR',
           code: 'S/N',
-          issueDate: tarea.fechaCulminado || tarea.fecha || new Date().toISOString().split('T')[0],
-          expiryDate: tarea.proximaEjecucion || tarea.fecha || new Date().toISOString().split('T')[0],
+          issueDate: tarea.fechaCulminado || tarea.fecha || getPeruTodayStr(),
+          expiryDate: tarea.proximaEjecucion || tarea.fecha || getPeruTodayStr(),
           status: 'VIGENTE'
         }
       });
@@ -301,13 +276,9 @@ export async function generateAndSaveExcelConformidad(id: string): Promise<{ suc
 
       let expiryDate = '';
       if (tarea.fechaCulminado) {
-        expiryDate = addMonths(tarea.fechaCulminado, 12);
+        expiryDate = addFrequency(tarea.fechaCulminado, 12);
       } else {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        expiryDate = addMonths(`${yyyy}-${mm}-${dd}`, 12);
+        expiryDate = addFrequency(getPeruTodayStr(), 12);
       }
 
       await db.license.update({

@@ -1,23 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-
-function addMonths(dateStr: string, months: number): string {
-  const parts = dateStr.split('-');
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1; // 0-indexed
-  const day = parseInt(parts[2], 10);
-
-  const date = new Date(year, month, 1);
-  date.setMonth(date.getMonth() + months);
-  const maxDays = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  const targetDay = Math.min(day, maxDays);
-  date.setDate(targetDay);
-
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
+import { addFrequency, getPeruTodayStr } from '@/lib/date-utils';
 
 let lastAutoGenCheck = 0;
 
@@ -28,7 +11,7 @@ export async function GET(request: NextRequest) {
     if (nowMs - lastAutoGenCheck > 5 * 60 * 1000) {
       lastAutoGenCheck = nowMs;
       try {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getPeruTodayStr();
       // Buscar todas las tareas culminadas recurrentes con proximaEjecucion <= hoy
       const overdueRecurrentTareas = await db.tarea.findMany({
         where: {
@@ -150,8 +133,8 @@ export async function POST(request: NextRequest) {
       console.error('Error saving automatic responsible:', dbErr);
     }
 
-    // Formatear fecha por defecto si no existe (formato YYYY-MM-DD)
-    const taskFecha = fecha || new Date().toISOString().split('T')[0];
+    // Formatear fecha por defecto si no existe (formato YYYY-MM-DD en hora de Perú)
+    const taskFecha = fecha || getPeruTodayStr();
 
     // Mapear estados anteriores y validar nuevos
     let cleanEstado = 'PENDIENTE';
@@ -197,7 +180,7 @@ export async function POST(request: NextRequest) {
     if (finalFechaCulminado || cleanEstado === 'CULMINADO') {
       finalFechaUltimaEjecucion = finalFechaCulminado || taskFecha;
       if (finalFrecuenciaMeses !== null && finalEsRecurrente) {
-        finalProximaEjecucion = addMonths(finalFechaUltimaEjecucion, finalFrecuenciaMeses);
+        finalProximaEjecucion = addFrequency(finalFechaUltimaEjecucion, finalFrecuenciaMeses);
       }
     }
 

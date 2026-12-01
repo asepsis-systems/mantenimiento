@@ -3,21 +3,63 @@ import { db } from '@/lib/db';
 import fs from 'fs/promises';
 import path from 'path';
 
+async function findTaskPhysicalFile(fileParam: string): Promise<string | null> {
+  const directPath = path.join(process.cwd(), fileParam);
+  try {
+    await fs.access(directPath);
+    return directPath;
+  } catch {}
+
+  const safeName = path.basename(fileParam);
+  const candidates = [
+    path.join(process.cwd(), 'uploads', 'certificados', safeName),
+    path.join(process.cwd(), 'uploads', 'lima', 'certificados', safeName),
+    path.join(process.cwd(), 'uploads', 'trujillo', 'certificados', safeName),
+    path.join(process.cwd(), 'uploads', 'cochera', 'certificados', safeName),
+    path.join(process.cwd(), 'uploads', 'general', 'certificados', safeName),
+  ];
+
+  for (const c of candidates) {
+    try {
+      await fs.access(c);
+      return c;
+    } catch {}
+  }
+
+  try {
+    const uploadsRoot = path.join(process.cwd(), 'uploads');
+    const findInDir = async (dir: string): Promise<string | null> => {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          const res = await findInDir(full);
+          if (res) return res;
+        } else if (entry.name === safeName) {
+          return full;
+        }
+      }
+      return null;
+    };
+    return await findInDir(uploadsRoot);
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const file = searchParams.get('file');
 
-    // If file query is provided, serve that physical file from uploads/certificados
+    // If file query is provided, serve that physical file from uploads across any sede folder
     if (file) {
-      const safeName = path.basename(file);
-      const filePath = path.join(process.cwd(), 'uploads', 'certificados', safeName);
-      try {
-        await fs.access(filePath);
-      } catch {
+      const filePath = await findTaskPhysicalFile(file);
+      if (!filePath) {
         return NextResponse.json({ success: false, error: 'El archivo no se encuentra en el servidor.' }, { status: 404 });
       }
+      const safeName = path.basename(filePath);
       const fileBuffer = await fs.readFile(filePath);
       const extension = path.extname(safeName).toLowerCase();
       const mimeTypes: Record<string, string> = {
@@ -26,6 +68,10 @@ export async function GET(request: NextRequest) {
         '.jpeg': 'image/jpeg',
         '.png': 'image/png',
         '.gif': 'image/gif',
+        '.doc': 'application/msword',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        '.xls': 'application/vnd.ms-excel',
+        '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       };
       const contentType = mimeTypes[extension] || 'application/octet-stream';
       const isViewable = ['.pdf', '.jpg', '.jpeg', '.png', '.gif'].includes(extension);

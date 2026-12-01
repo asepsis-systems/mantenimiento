@@ -1,26 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { saveStorageFile } from '@/lib/storage';
-import fs from 'fs/promises';
+import { addFrequency, getPeruTodayStr } from '@/lib/date-utils';
+import {
+  LICENSE_DOC_FIELD_MAP,
+  LICENSE_SECTIONS,
+  normalizeFolderKey,
+  normalizeTextKey,
+  isoToDisplayDate,
+} from '@/lib/licencias-sync';
+import { normalizeSede } from '@/config/sedes';
 import path from 'path';
-
-function addMonths(dateStr: string, months: number): string {
-  const parts = dateStr.split('-');
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1; // 0-indexed
-  const day = parseInt(parts[2], 10);
-
-  const date = new Date(year, month, 1);
-  date.setMonth(date.getMonth() + months);
-  const maxDays = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  const targetDay = Math.min(day, maxDays);
-  date.setDate(targetDay);
-
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,7 +31,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Falta especificar el ID de la tarea.' }, { status: 400 });
     }
 
-    // Check if task exists
+    // Verificar existencia de la tarea
     const existing = await db.tarea.findUnique({
       where: { id }
     });
@@ -50,29 +40,47 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Tarea no encontrada.' }, { status: 404 });
     }
 
-    // Validar límite máximo de 4 archivos en el historial de la base de datos
+    // Validar límite máximo de 10 archivos en el historial de la tarea
     const existingCount = await db.tareaArchivo.count({
       where: { tareaId: id }
     });
-    if (existingCount >= 4) {
-      return NextResponse.json({ success: false, error: 'Esta tarea ya cuenta con el límite máximo de 4 archivos en su historial. Elimina algunos en la papelera para continuar.' }, { status: 400 });
+    if (existingCount >= 10) {
+      return NextResponse.json(
+        { success: false, error: 'Esta tarea ya cuenta con el límite máximo de 10 archivos en su historial. Elimina algunos para continuar.' },
+        { status: 400 }
+      );
     }
 
-    const customName = formData.get('customName') as string | null;
-    const originalName = file.name;
-    const displayName = customName || originalName;
+    const customName = (formData.get('customName') as string | null)?.trim() || '';
+    const syncSectionRaw = (formData.get('syncSection') as string | null)?.trim() || '';
+    const docTypeRaw = (formData.get('docType') as string | null)?.trim() || '';
+    const licenseIdParam = (formData.get('licenseId') as string | null)?.trim() || '';
+    const licenseNameParam = (formData.get('licenseName') as string | null)?.trim() || '';
+    const expiryDateParam = (formData.get('expiryDate') as string | null)?.trim() || '';
 
-    // Almacenamiento organizado por sede y módulo
+    // Validar tipo de documento si se envía para sincronización
+    const docMeta = docTypeRaw ? LICENSE_DOC_FIELD_MAP[docTypeRaw] : null;
+    if (docTypeRaw && !docMeta) {
+      return NextResponse.json({ success: false, error: 'Tipo de documento no válido.' }, { status: 400 });
+    }
+
+    const originalName = file.name;
+    const origExt = path.extname(originalName);
+    let displayName = customName || (docMeta ? `${docMeta.label} - ${originalName}` : originalName);
+    if (origExt && !displayName.toLowerCase().endsWith(origExt.toLowerCase())) {
+      displayName = `${displayName}${origExt}`;
+    }
+
+    // 1. Almacenamiento para la tarea (organizado por sede y módulo)
     const { relativePath: certificateRelativePath } = await saveStorageFile({
       file,
       module: 'certificados',
       sede: existing.sede,
       entityId: id,
-      subType: 'certificado'
+      subType: docTypeRaw || 'certificado'
     });
 
-    // Automatic State Transition Logic:
-    // "Este estado (CULMINADO) se activa idealmente al completarse la fecha y el certificado."
+    // Transición automática de estado si la tarea ya tiene fecha de culminación
     let targetEstado = existing.estado;
     let fechaUltimaEjecucion = existing.fechaUltimaEjecucion;
     let proximaEjecucion = existing.proximaEjecucion;
@@ -82,11 +90,10 @@ export async function POST(request: NextRequest) {
       targetEstado = 'CULMINADO';
       fechaUltimaEjecucion = existing.fechaCulminado;
       if (existing.frecuenciaMeses !== null && existing.esRecurrente) {
-        proximaEjecucion = addMonths(existing.fechaCulminado!, existing.frecuenciaMeses);
+        proximaEjecucion = addFrequency(existing.fechaCulminado!, existing.frecuenciaMeses);
       }
     }
 
-    // Update task
     const updatedTarea = await db.tarea.update({
       where: { id },
       data: {
@@ -98,7 +105,6 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    // Create a record for the uploaded file so we keep history
     try {
       await db.tareaArchivo.create({
         data: {
@@ -111,7 +117,112 @@ export async function POST(request: NextRequest) {
       console.error('No se pudo crear el registro de archivo en la BD:', err);
     }
 
-    return NextResponse.json({ success: true, tarea: updatedTarea });
+    // 2. Sincronización automática con Licencias y Permisos
+    let syncedLicense: { id: string; name: string; section: string; docType: string; docLabel: string } | null = null;
+
+    if (syncSectionRaw && docMeta) {
+      try {
+        const matchedSection =
+          LICENSE_SECTIONS.find((s) => normalizeFolderKey(s) === normalizeFolderKey(syncSectionRaw)) || 'EQUIPOS';
+
+        // Buscar o crear la carpeta de sección (EQUIPOS / ELÉCTRICO / PLANTA)
+        const allCarpetas = await db.licenciaCarpeta.findMany();
+        let sectionFolder = allCarpetas.find(
+          (c) => normalizeFolderKey(c.nombre) === normalizeFolderKey(matchedSection)
+        );
+        if (!sectionFolder) {
+          sectionFolder = await db.licenciaCarpeta.create({
+            data: { nombre: matchedSection }
+          });
+        }
+
+        // Determinar el registro de Licencia destino
+        let targetLicense = licenseIdParam
+          ? await db.license.findUnique({ where: { id: licenseIdParam } })
+          : null;
+
+        const fallbackName = (licenseNameParam || existing.equipo || matchedSection).trim();
+
+        if (!targetLicense) {
+          const sectionLicenses = await db.license.findMany({
+            where: { carpetaId: sectionFolder.id }
+          });
+          const targetKey = normalizeTextKey(fallbackName);
+          targetLicense =
+            sectionLicenses.find((l) => normalizeTextKey(l.name) === targetKey) || null;
+        }
+
+        const todayPeruDisplay = isoToDisplayDate(getPeruTodayStr());
+        const formattedExpiry = expiryDateParam
+          ? isoToDisplayDate(expiryDateParam)
+          : proximaEjecucion
+          ? isoToDisplayDate(proximaEjecucion)
+          : '';
+        const normalizedSede = normalizeSede(existing.sede) || 'LIMA';
+
+        if (!targetLicense) {
+          targetLicense = await db.license.create({
+            data: {
+              name: fallbackName.toUpperCase(),
+              entity: existing.responsable || 'POR ESPECIFICAR',
+              code: 'S/N',
+              issueDate: todayPeruDisplay,
+              expiryDate: formattedExpiry || todayPeruDisplay,
+              status: 'VIGENTE',
+              details: JSON.stringify({
+                equipo: fallbackName.toUpperCase(),
+                marca: '',
+                modelo: '',
+                serie: '',
+                capacidad: '',
+                estado: 'OPERATIVO',
+                sede: normalizedSede,
+                procesos: '',
+                garantia: ''
+              }),
+              carpetaId: sectionFolder.id
+            }
+          });
+        }
+
+        // Guardar copia dedicada en el módulo de licencias (independiente de la tarea)
+        const licSaved = await saveStorageFile({
+          file,
+          module: 'licencias',
+          sede: normalizedSede,
+          entityId: targetLicense.id,
+          subType: docTypeRaw
+        });
+
+        const licenseUpdateData: Record<string, any> = {
+          [docMeta.nameField]: displayName,
+          [docMeta.pathField]: licSaved.relativePath,
+        };
+        if (formattedExpiry) {
+          licenseUpdateData[docMeta.expiryField] = formattedExpiry;
+        }
+        if (!targetLicense.carpetaId) {
+          licenseUpdateData.carpetaId = sectionFolder.id;
+        }
+
+        const updatedLic = await db.license.update({
+          where: { id: targetLicense.id },
+          data: licenseUpdateData
+        });
+
+        syncedLicense = {
+          id: updatedLic.id,
+          name: updatedLic.name,
+          section: matchedSection,
+          docType: docTypeRaw,
+          docLabel: docMeta.label,
+        };
+      } catch (syncErr) {
+        console.error('[SYNC-LICENCIAS] Error al sincronizar documento con Licencias y Permisos:', syncErr);
+      }
+    }
+
+    return NextResponse.json({ success: true, tarea: updatedTarea, syncedLicense });
   } catch (error: any) {
     console.error('Error in task certificate upload API:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

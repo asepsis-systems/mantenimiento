@@ -1,34 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-
-function addMonths(dateStr: string, months: number): string {
-  const parts = dateStr.split('-');
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1; // 0-indexed
-  const day = parseInt(parts[2], 10);
-
-  const date = new Date(year, month, day);
-
-  if (months === -1) {
-    // Semanal: +7 días
-    date.setDate(date.getDate() + 7);
-  } else if (months === -2) {
-    // Quincenal: +15 días
-    date.setDate(date.getDate() + 15);
-  } else {
-    // Meses normales
-    date.setDate(1);
-    date.setMonth(date.getMonth() + months);
-    const maxDays = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    const targetDay = Math.min(day, maxDays);
-    date.setDate(targetDay);
-  }
-
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
+import { addFrequency, getPeruTodayStr } from '@/lib/date-utils';
 
 export async function GET(
   request: NextRequest,
@@ -125,13 +97,13 @@ export async function PUT(
     // Resolviendo la fecha final de la tarea (fecha de registro)
     let finalFecha = existing.fecha;
     if (fecha !== undefined) {
-      finalFecha = fecha === '' ? new Date().toISOString().split('T')[0] : fecha;
+      finalFecha = fecha === '' ? getPeruTodayStr() : fecha;
       updateData.fecha = finalFecha;
       
       // Si la fecha cambió y NO se está especificando manualmente un nuevo itemNumber,
       // recalculamos el correlativo del mes para la nueva fecha de forma automática.
       if (fecha !== existing.fecha && itemNumber === undefined) {
-        const actualFecha = finalFecha || new Date().toISOString().split('T')[0];
+        const actualFecha = finalFecha || getPeruTodayStr();
         const yearMonthStr = actualFecha.substring(0, 7);
         const maxItem = await db.tarea.findFirst({
           where: { fecha: { startsWith: yearMonthStr } },
@@ -151,13 +123,13 @@ export async function PUT(
     if (certificadoPath !== undefined) updateData.certificadoPath = finalCertificadoPath;
 
     // Lógica de transición de estado automática:
-    // Si tiene fecha de culminado y certificado de operatividad, pasa automáticamente a CULMINADO.
-    // Si el usuario borra uno de los dos y no se está enviando un estado explícito, revertimos a PENDIENTE (o mantemos el estado explícito).
+    // Si no se envió estado explícito y tiene fecha de culminado + certificado, pasa automáticamente a CULMINADO.
+    // Si se envió un estado explícito (ej. PENDIENTE o EN_PROCESO), se respeta ese estado.
     let targetEstado = estado !== undefined 
       ? (estado === 'HECHO' || estado === 'CULMINADO' ? 'CULMINADO' : estado)
       : existing.estado;
 
-    if (finalFechaCulminado && finalCertificadoPath) {
+    if (estado === undefined && finalFechaCulminado && finalCertificadoPath) {
       targetEstado = 'CULMINADO';
     } else if (estado === undefined && existing.estado === 'CULMINADO' && (!finalFechaCulminado || !finalCertificadoPath)) {
       targetEstado = 'PENDIENTE';
@@ -226,7 +198,7 @@ export async function PUT(
       updateData.fechaUltimaEjecucion = calcFechaCulminado;
       if (calcFrecuencia !== null && calcFrecuencia !== undefined && calcEsRecurrente !== false) {
         if (proximaEjecucion === undefined) {
-          updateData.proximaEjecucion = addMonths(calcFechaCulminado, Number(calcFrecuencia));
+          updateData.proximaEjecucion = addFrequency(calcFechaCulminado, Number(calcFrecuencia));
         }
       } else {
         if (proximaEjecucion === undefined) {

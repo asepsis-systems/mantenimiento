@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { SEDE_OPTIONS, normalizeSede, formatSedeName } from '@/config/sedes';
+import { addFrequency, getPeruTodayStr, formatFrecuenciaShort, formatFrecuenciaLong } from '@/lib/date-utils';
 import { 
   Plus,
   LogOut, 
@@ -41,6 +42,7 @@ import {
 
 import { TaskModal } from '@/components/TaskModal';
 import { TaskForm } from '@/components/TaskForm';
+import { TaskDocUploadModal } from '@/components/TaskDocUploadModal';
 import MtoTopNavbar from '@/components/MtoTopNavbar';
 import MtoSidebar from '@/components/MtoSidebar';
 import MtoLoadingScreen from '@/components/MtoLoadingScreen';
@@ -173,7 +175,7 @@ export default function Dashboard() {
 
   const frecuenciaOptions = Array.from(
     new Set([
-      '1', '2', '3', '4', '6', '12',
+      '-1', '-2', '1', '2', '3', '4', '6', '12',
       ...tareas
         .map((t) => t.frecuenciaMeses)
         .filter((f): f is number => f !== null && f !== undefined)
@@ -267,13 +269,6 @@ export default function Dashboard() {
   const [uploadingTaskId, setUploadingTaskId] = useState<string | null>(null);
   const [isMultiUploadOpen, setIsMultiUploadOpen] = useState(false);
   const [multiUploadTaskId, setMultiUploadTaskId] = useState<string | null>(null);
-  const [multiUploadSlots, setMultiUploadSlots] = useState<{ name: string, file: File | null }[]>([
-    { name: 'Certificado 1', file: null },
-    { name: 'Certificado 2', file: null },
-    { name: 'Certificado 3', file: null },
-    { name: 'Certificado 4', file: null },
-  ]);
-  const [multiUploadHistoryFiles, setMultiUploadHistoryFiles] = useState<any[]>([]);
   
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDeleteRespId, setConfirmDeleteRespId] = useState<string | null>(null);
@@ -462,25 +457,9 @@ export default function Dashboard() {
     }
   };
 
-  const openMultiUploadModal = async (tareaId: string) => {
+  const openMultiUploadModal = (tareaId: string) => {
     setMultiUploadTaskId(tareaId);
-    setMultiUploadSlots([
-      { name: 'Certificado 1', file: null },
-      { name: 'Certificado 2', file: null },
-      { name: 'Certificado 3', file: null },
-      { name: 'Certificado 4', file: null },
-    ]);
-    setMultiUploadHistoryFiles([]);
     setIsMultiUploadOpen(true);
-    try {
-      const res = await fetch(`/api/tareas/archivo?id=${encodeURIComponent(tareaId)}&list=true`);
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setMultiUploadHistoryFiles(data.files || []);
-      }
-    } catch (err) {
-      console.error('Error al precargar archivos para multi-upload:', err);
-    }
   };
 
   const handleDeleteHistoryFile = async (fileId: string) => {
@@ -687,62 +666,6 @@ export default function Dashboard() {
     }
   };
 
-  const handleMultiUpload = async () => {
-    if (!multiUploadTaskId) return;
-    const filesToUpload = multiUploadSlots.filter(s => s.file !== null);
-    if (filesToUpload.length === 0) {
-      showFeedback('error', 'Por favor seleccione al menos un archivo.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      // Validar límite máximo de 4 archivos
-      const checkRes = await fetch(`/api/tareas/archivo?id=${encodeURIComponent(multiUploadTaskId)}&list=true`);
-      const checkData = await checkRes.json();
-      const existingCount = checkData.success ? (checkData.files || []).length : 0;
-
-      if (existingCount + filesToUpload.length > 4) {
-        throw new Error(`Esta tarea ya tiene ${existingCount} archivos en su historial. No puedes subir ${filesToUpload.length} más ya que superaría el límite máximo de 4 archivos por tarea. Elimina algunos en la papelera para continuar.`);
-      }
-
-      for (const slot of filesToUpload) {
-        if (!slot.file) continue;
-        const formData = new FormData();
-        formData.append('file', slot.file);
-        formData.append('id', multiUploadTaskId);
-        formData.append('customName', slot.name);
-
-        const res = await fetch('/api/tareas/upload', {
-          method: 'POST',
-          body: formData,
-        });
-        
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || 'Error subiendo uno de los archivos');
-        }
-      }
-
-      // Refresh data
-      const res = await fetch(`/api/tareas/${multiUploadTaskId}`);
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setTareas(prev => prev.map(t => t.id === multiUploadTaskId ? data.tarea : t));
-      }
-      if (selectedDetailTaskId === multiUploadTaskId) {
-        await handleSelectDetailTask(multiUploadTaskId);
-      }
-
-      showFeedback('success', 'Todos los archivos han sido cargados.');
-      setIsMultiUploadOpen(false);
-    } catch (err: any) {
-      showFeedback('error', err.message || 'Error en la subida múltiple');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleUpdateFechaCulminado = async (taskId: string, val: string) => {
     setEditingDateId(null);
     setIsTableLoading(true);
@@ -791,6 +714,9 @@ export default function Dashboard() {
         setTareas(prev => prev.map(t => t.id === id ? { ...t, estado: originalEstado } : t));
         showFeedback('error', data.error || 'Error al cambiar estado.');
       } else {
+        if (data.tarea) {
+          setTareas(prev => prev.map(t => t.id === id ? data.tarea : t));
+        }
         showFeedback('success', 'Estado de tarea actualizado con éxito.');
       }
     } catch (err) {
@@ -906,22 +832,7 @@ export default function Dashboard() {
     return dateStr;
   };
 
-  // Task aging check: PENDIENTE and older than 7 days
-  const isTaskDelayed = (t: Tarea) => {
-    if (t.estado !== 'PENDIENTE') return false;
-    const tDate = getTaskDate(t);
-    if (!tDate) return false;
-    const parts = tDate.split('-');
-    if (parts.length === 3) {
-      const taskTime = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
-      const todayTime = new Date().setHours(0, 0, 0, 0);
-      const diffDays = (todayTime - taskTime) / (1000 * 60 * 60 * 24);
-      return diffDays > 7;
-    }
-    return false;
-  };
-
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getPeruTodayStr();
 
   const getDaysDiff = (date1: string, date2: string) => {
     const parts1 = date1.split('-');
@@ -933,6 +844,14 @@ export default function Dashboard() {
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
+  // Task aging check: PENDIENTE and older than 7 days (en hora Perú)
+  const isTaskDelayed = (t: Tarea) => {
+    if (t.estado !== 'PENDIENTE') return false;
+    const tDate = getTaskDate(t);
+    if (!tDate) return false;
+    return getDaysDiff(tDate, todayStr) > 7;
+  };
+
   const getIsCurrentMonth = (dateStr: string) => {
     const parts = dateStr.split('-');
     if (parts.length < 2) return false;
@@ -940,23 +859,24 @@ export default function Dashboard() {
     return parts[0] === todayParts[0] && parts[1] === todayParts[1];
   };
 
-  const addMonths = (dateStr: string, months: number): string => {
-    const parts = dateStr.split('-');
-    if (parts.length !== 3) return dateStr;
-    const year = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1; // 0-indexed
-    const day = parseInt(parts[2], 10);
+  // IDs de tareas padre que ya generaron su siguiente tarea hija (evita doble conteo en próximos preventivos)
+  const parentTaskIdsWithChild = new Set(
+    tareas.map(t => t.tareaPadreId).filter((id): id is string => Boolean(id))
+  );
 
-    const date = new Date(year, month, 1);
-    date.setMonth(date.getMonth() + months);
-    const maxDays = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    const targetDay = Math.min(day, maxDays);
-    date.setDate(targetDay);
-
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const dd = String(date.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
+  // Devuelve la fecha del próximo mantenimiento activo para una tarea (pendiente/en proceso o preventiva culminada sin hija aún)
+  const getUpcomingPreventiveDate = (t: Tarea): string | null => {
+    const isCompleted = t.estado === 'CULMINADO' || t.estado === 'HECHO';
+    if (!isCompleted) {
+      return t.fecha || null;
+    }
+    if (!t.frecuenciaMeses || t.esRecurrente === false || parentTaskIdsWithChild.has(t.id)) {
+      return null;
+    }
+    if (t.fechaCulminado) {
+      return addFrequency(t.fechaCulminado, t.frecuenciaMeses);
+    }
+    return t.proximaEjecucion || null;
   };
 
   const renderProximoBadge = (t: Tarea) => {
@@ -991,7 +911,7 @@ export default function Dashboard() {
 
     // 1. Si la tarea tiene una fecha de culminación explícita
     if (t.fechaCulminado) {
-      const targetDate = addMonths(t.fechaCulminado, t.frecuenciaMeses);
+      const targetDate = addFrequency(t.fechaCulminado, t.frecuenciaMeses);
       const diff = getDaysDiff(todayStr, targetDate);
       const tooltipText = `Próximo mantenimiento: ${formatSmallDate(targetDate)}`;
 
@@ -1132,9 +1052,24 @@ export default function Dashboard() {
     }
 
     // Date range filter
-    const tDate = getTaskDate(t);
-    if (fromDate && tDate < fromDate) return false;
-    if (toDate && tDate > toDate) return false;
+    if (fromDate || toDate) {
+      const tDate = getTaskDate(t);
+      const inTaskDateRange =
+        (!fromDate || tDate >= fromDate) &&
+        (!toDate || tDate <= toDate);
+
+      if (quickRange === 'PROXIMOS_7_DIAS' || quickRange === 'ESTA_SEMANA' || quickRange === 'ESTE_MES') {
+        const upcomingDate = getUpcomingPreventiveDate(t);
+        const inUpcomingRange = Boolean(
+          upcomingDate &&
+          (!fromDate || upcomingDate >= fromDate) &&
+          (!toDate || upcomingDate <= toDate)
+        );
+        if (!inTaskDateRange && !inUpcomingRange) return false;
+      } else {
+        if (!inTaskDateRange) return false;
+      }
+    }
 
     // Search query matching
     if (searchTerm.trim()) {
@@ -1178,11 +1113,19 @@ export default function Dashboard() {
     selectedResponsableFilter
   ].filter(Boolean).length;
 
-  // CMMS KPI Counters (calculated over the entire dataset to support arbitrary task years and stay stable)
+  // CMMS KPI Counters (incluye tareas pendientes/en proceso y próximos mantenimientos preventivos culminados sin tarea hija)
   const conDocsProximosCount = tareas.filter(t => t.certificadoPath).length;
   const sinDocsProximosCount = tareas.filter(t => !t.certificadoPath).length;
-  const estaSemanaCount = tareas.filter(t => t.estado !== 'CULMINADO' && t.fecha && getDaysDiff(todayStr, t.fecha) >= 0 && getDaysDiff(todayStr, t.fecha) <= 7).length;
-  const esteMesCount = tareas.filter(t => t.estado !== 'CULMINADO' && t.fecha && getIsCurrentMonth(t.fecha)).length;
+  const estaSemanaCount = tareas.filter(t => {
+    const nextDate = getUpcomingPreventiveDate(t);
+    if (!nextDate) return false;
+    const diff = getDaysDiff(todayStr, nextDate);
+    return diff >= 0 && diff <= 7;
+  }).length;
+  const esteMesCount = tareas.filter(t => {
+    const nextDate = getUpcomingPreventiveDate(t);
+    return Boolean(nextDate && getIsCurrentMonth(nextDate));
+  }).length;
 
   // Apply quick status filter
   const finalFilteredTareas = filteredTareas.filter(t => {
@@ -1306,7 +1249,8 @@ export default function Dashboard() {
       return;
     }
 
-    const today = new Date();
+    const [ty, tm, td] = todayStr.split('-').map(Number);
+    const today = new Date(ty, tm - 1, td);
     const formatDate = (date: Date) => {
       const yyyy = date.getFullYear();
       const mm = String(date.getMonth() + 1).padStart(2, '0');
@@ -1314,7 +1258,12 @@ export default function Dashboard() {
       return `${yyyy}-${mm}-${dd}`;
     };
 
-    if (range === 'ESTA_SEMANA') {
+    if (range === 'PROXIMOS_7_DIAS') {
+      const next7 = new Date(today);
+      next7.setDate(today.getDate() + 7);
+      setFromDate(formatDate(today));
+      setToDate(formatDate(next7));
+    } else if (range === 'ESTA_SEMANA') {
       const currentDay = today.getDay(); // 0: Sunday, 1: Monday...
       const daysToMonday = currentDay === 0 ? -6 : 1 - currentDay;
       const monday = new Date(today);
@@ -1358,6 +1307,7 @@ export default function Dashboard() {
   };
 
   const handleApplyDateFilter = () => {
+    setQuickRange('ALL');
     setFromDate(tempFromDate);
     setToDate(tempToDate);
     setIsDatePopoverOpen(false);
@@ -1365,6 +1315,7 @@ export default function Dashboard() {
   };
 
   const handleClearDateFilter = () => {
+    setQuickRange('ALL');
     setTempFromDate('');
     setTempToDate('');
     setFromDate('');
@@ -1428,9 +1379,19 @@ export default function Dashboard() {
                          t.estado === 'EN_PROCESO' ? '<span style="background-color:#fef3c7;color:#92400e;padding:2px 6px;border-radius:10px;font-weight:bold;font-size:10px;">En Proceso</span>' :
                          '<span style="background-color:#d1fae5;color:#065f46;padding:2px 6px;border-radius:10px;font-weight:bold;font-size:10px;">Culminado</span>';
 
-      const targetDate = (t.estado === 'CULMINADO' || t.estado === 'HECHO') ? t.proximaEjecucion : t.fecha;
-      const proximoText = targetDate ? formatSmallDate(targetDate) : '-';
-      const frecuenciaText = t.frecuenciaMeses ? `${t.frecuenciaMeses} ${t.frecuenciaMeses === 1 ? 'Mes' : 'Meses'}` : 'Única';
+      const isCompPdf = !!(t.equipo && (t.equipo.toUpperCase().includes('COMPRESOR') || t.equipo.toUpperCase().includes('COMPRESORA')));
+      let proximoText = 'Sin recurrencia';
+      if (isCompPdf) {
+        proximoText = t.proximoMantenimientoHrs !== null && t.proximoMantenimientoHrs !== undefined ? `${t.proximoMantenimientoHrs} Hrs` : '-';
+      } else if (t.frecuenciaMeses && t.esRecurrente !== false) {
+        const targetDate = t.fechaCulminado
+          ? addFrequency(t.fechaCulminado, t.frecuenciaMeses)
+          : (t.estado === 'CULMINADO' || t.estado === 'HECHO')
+          ? t.proximaEjecucion
+          : t.fecha;
+        proximoText = targetDate ? formatSmallDate(targetDate) : '-';
+      }
+      const frecuenciaText = formatFrecuenciaLong(t.frecuenciaMeses, t.frecuenciaHrs);
 
       return `
         ${headerRow}
@@ -1653,7 +1614,7 @@ export default function Dashboard() {
 
       // Recurrence / Next execution details
       let proximoText = 'Sin recurrencia';
-      let frecuenciaText = t.frecuenciaMeses ? `${t.frecuenciaMeses} ${t.frecuenciaMeses === 1 ? 'Mes' : 'Meses'}` : 'Única';
+      let frecuenciaText = formatFrecuenciaLong(t.frecuenciaMeses, t.frecuenciaHrs);
       const isCompTask = !!(t.equipo && (t.equipo.toUpperCase().includes('COMPRESOR') || t.equipo.toUpperCase().includes('COMPRESORA')));
       const proximoFormatStyle = isCompTask ? '' : "mso-number-format:'dd\\/mm\\/yyyy';";
 
@@ -1662,7 +1623,7 @@ export default function Dashboard() {
         proximoText = t.proximoMantenimientoHrs ? `${t.proximoMantenimientoHrs} Hrs` : '-';
       } else {
         if (t.frecuenciaMeses && t.esRecurrente !== false) {
-          const targetDate = t.fechaCulminado ? addMonths(t.fechaCulminado, t.frecuenciaMeses) : (t.estado === 'CULMINADO' || t.estado === 'HECHO' ? t.proximaEjecucion : t.fecha);
+          const targetDate = t.fechaCulminado ? addFrequency(t.fechaCulminado, t.frecuenciaMeses) : (t.estado === 'CULMINADO' || t.estado === 'HECHO' ? t.proximaEjecucion : t.fecha);
           proximoText = targetDate ? formatSmallDate(targetDate) : '-';
         }
       }
@@ -2165,12 +2126,12 @@ export default function Dashboard() {
               onClick={() => {
                 setStatusFilter('ALL');
                 setSelectedDocFilter('ALL');
-                handleQuickRangeChange('ESTA_SEMANA');
+                handleQuickRangeChange('PROXIMOS_7_DIAS');
                 setCurrentPage(1);
                 handleTabChange('tareas');
               }}
               className={`flex items-center justify-between p-5 rounded-2xl border text-left transition-all duration-300 outline-none select-none cursor-pointer w-full group/card ${
-                quickRange === 'ESTA_SEMANA'
+                quickRange === 'PROXIMOS_7_DIAS' || quickRange === 'ESTA_SEMANA'
                   ? 'bg-[#1b1429] border-purple-500 shadow-lg shadow-purple-500/20 ring-1 ring-purple-500/40 scale-[1.02]'
                   : 'bg-[#1F2937]/80 backdrop-blur-md border-[#374151] shadow-md shadow-black/20 hover:border-slate-700 hover:bg-[#1F2937] hover:scale-[1.02]'
               }`}
@@ -2181,7 +2142,7 @@ export default function Dashboard() {
                 <span className="text-[10px] text-purple-400/80 mt-1 block font-medium">Siguientes 7 días</span>
               </div>
               <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 border ${
-                quickRange === 'ESTA_SEMANA'
+                quickRange === 'PROXIMOS_7_DIAS' || quickRange === 'ESTA_SEMANA'
                   ? 'bg-purple-950/80 border-purple-500/60 text-purple-400 shadow-md shadow-purple-500/20 scale-110'
                   : 'bg-purple-950/40 border-purple-500/30 text-purple-400 group-hover/card:scale-110 group-hover/card:bg-purple-950/70'
               }`}>
@@ -2543,7 +2504,9 @@ export default function Dashboard() {
                                 <option value="UNICA">Única</option>
                                 <option value="RECURRENTE">Recurrente</option>
                                 {frecuenciaOptions.map(f => (
-                                  <option key={f} value={f}>Cada {f} Meses</option>
+                                  <option key={f} value={f}>
+                                    {f === '-1' ? 'Semanal' : f === '-2' ? 'Quincenal' : f === '1' ? 'Cada 1 Mes' : `Cada ${f} Meses`}
+                                  </option>
                                 ))}
                               </select>
                             </div>
@@ -2556,6 +2519,7 @@ export default function Dashboard() {
                                 className="w-full bg-[#1F2937] border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none focus:border-sky-500"
                               >
                                 <option value="ALL">Cualquier período</option>
+                                <option value="PROXIMOS_7_DIAS">Próximos 7 días</option>
                                 <option value="ESTA_SEMANA">Esta Semana (Lun - Dom)</option>
                                 <option value="SEMANA_PASADA">Semana Pasada</option>
                                 <option value="ESTE_MES">Este Mes</option>
@@ -2658,13 +2622,13 @@ export default function Dashboard() {
                             : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
-                        Frecuencia{selectedFrecuenciaFilter ? `: ${selectedFrecuenciaFilter === 'UNICA' ? 'Única' : `${selectedFrecuenciaFilter}M`}` : ''}
+                        Frecuencia{selectedFrecuenciaFilter ? `: ${selectedFrecuenciaFilter === 'UNICA' ? 'Única' : selectedFrecuenciaFilter === 'RECURRENTE' ? 'Recurrente' : formatFrecuenciaShort(Number(selectedFrecuenciaFilter))}` : ''}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => {
-                          const next = quickRange === 'ALL' ? 'ESTA_SEMANA' : quickRange === 'ESTA_SEMANA' ? 'ESTE_MES' : 'ALL';
+                          const next = quickRange === 'ALL' ? 'PROXIMOS_7_DIAS' : (quickRange === 'PROXIMOS_7_DIAS' || quickRange === 'ESTA_SEMANA') ? 'ESTE_MES' : 'ALL';
                           handleQuickRangeChange(next);
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
@@ -2673,7 +2637,7 @@ export default function Dashboard() {
                             : 'bg-[#1F2937] border-[#374151] text-slate-400 hover:text-slate-200 hover:border-slate-700'
                         }`}
                       >
-                        Período{quickRange === 'ESTA_SEMANA' ? ': Esta Semana' : quickRange === 'ESTE_MES' ? ': Este Mes' : ''}
+                        Período{quickRange === 'PROXIMOS_7_DIAS' ? ': Próximos 7 días' : quickRange === 'ESTA_SEMANA' ? ': Esta Semana' : quickRange === 'ESTE_MES' ? ': Este Mes' : ''}
                       </button>
                     </div>
                   </div>
@@ -2820,7 +2784,7 @@ export default function Dashboard() {
                                           </span>
                                         )}
                                         <span className="text-slate-400 font-semibold">
-                                          • {t.frecuenciaHrs ? `${t.frecuenciaHrs} Hrs` : t.frecuenciaMeses ? `${t.frecuenciaMeses}M` : 'Única'}
+                                          • {formatFrecuenciaShort(t.frecuenciaMeses, t.frecuenciaHrs)}
                                         </span>
                                         {t.falla && t.falla !== '-' && (
                                           <span className="text-rose-400/90 font-medium truncate max-w-[200px]" title={`Falla: ${t.falla}`}>
@@ -3169,9 +3133,9 @@ export default function Dashboard() {
                         {!isViewer && (
                           <div className="grid grid-cols-3 gap-1.5 mt-3 p-1 bg-[#090f1d] border border-[#374151] rounded-xl">
                             {[
-                              { code: 'PENDIENTE', label: 'Pendiente' },
-                              { code: 'EN_PROCESO', label: 'En Proceso' },
-                              { code: 'CULMINADO', label: 'Culminado' },
+                              { code: 'PENDIENTE', label: 'Pendiente', activeClass: 'bg-rose-600 text-white shadow-sm' },
+                              { code: 'EN_PROCESO', label: 'En Proceso', activeClass: 'bg-amber-500 text-slate-950 shadow-sm' },
+                              { code: 'CULMINADO', label: 'Culminado', activeClass: 'bg-emerald-600 text-white shadow-sm' },
                             ].map((st) => {
                               const active = (selectedDetailTask.estado === 'HECHO' ? 'CULMINADO' : selectedDetailTask.estado) === st.code;
                               return (
@@ -3181,7 +3145,7 @@ export default function Dashboard() {
                                   onClick={() => handleToggleStatus(selectedDetailTask.id, st.code)}
                                   className={`py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                                     active
-                                      ? 'bg-sky-500 text-slate-950 shadow-sm'
+                                      ? st.activeClass
                                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
                                   }`}
                                 >
@@ -3202,11 +3166,7 @@ export default function Dashboard() {
                           <p className="text-xs font-extrabold text-white mt-1">
                             {(selectedDetailTask.tipo || 'MANTENIMIENTO').toUpperCase()} •{' '}
                             <span className="text-sky-400">
-                              {selectedDetailTask.frecuenciaHrs
-                                ? `${selectedDetailTask.frecuenciaHrs} Hrs`
-                                : selectedDetailTask.frecuenciaMeses
-                                ? `${selectedDetailTask.frecuenciaMeses}M`
-                                : 'Única'}
+                              {formatFrecuenciaShort(selectedDetailTask.frecuenciaMeses, selectedDetailTask.frecuenciaHrs)}
                             </span>
                           </p>
                         </div>
@@ -3454,6 +3414,7 @@ export default function Dashboard() {
           initialValues={
             editingTask
               ? {
+                  id: editingTask.id,
                   responsable: editingTask.responsable,
                   descripcion: editingTask.descripcion,
                   estado: editingTask.estado,
@@ -3542,130 +3503,26 @@ export default function Dashboard() {
         </form>
       </TaskModal>
 
-      {/* Multi-File Upload Modal */}
-      <TaskModal
+      {/* Guided 2-Step Document Upload & Licencias Sync Modal */}
+      <TaskDocUploadModal
         isOpen={isMultiUploadOpen}
-        title="Subir Documentos (Máx. 4)"
+        task={multiUploadTaskId ? tareas.find(t => t.id === multiUploadTaskId) || null : null}
         onClose={() => setIsMultiUploadOpen(false)}
-      >
-        <div className="space-y-4">
-          <p className="text-[11px] text-slate-500">Puedes asignar un nombre personalizado a cada archivo antes de subirlo.</p>
-          
-          <div className="space-y-3">
-            {multiUploadSlots.map((slot, idx) => {
-              const matchedExistingFile = multiUploadHistoryFiles.find(f => 
-                (f.originalName || '').toLowerCase().trim() === (slot.name || '').toLowerCase().trim()
-              );
-              return (
-                <div key={idx} className={`p-3 rounded-2xl border ${isPremiumDarkMode ? 'bg-[#1F2937]/50 border-[#374151]' : 'bg-slate-50 border-slate-200'}`}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 block mb-1">Nombre del Archivo</label>
-                      <input
-                        type="text"
-                        value={slot.name}
-                        onChange={(e) => {
-                          const newSlots = [...multiUploadSlots];
-                          newSlots[idx].name = e.target.value;
-                          setMultiUploadSlots(newSlots);
-                        }}
-                        className={`w-full text-xs rounded-lg px-3 py-2 border outline-none ${
-                          isPremiumDarkMode ? 'bg-[#111827] border-[#374151] text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-                        }`}
-                        placeholder="Ej. Certificado de Calibración"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="file"
-                        id={`multi-file-${idx}`}
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0] || null;
-                          if (file && file.size > 100 * 1024 * 1024) {
-                            alert('El archivo excede el límite máximo permitido de 100MB.');
-                            e.target.value = '';
-                            return;
-                          }
-                          const newSlots = [...multiUploadSlots];
-                          newSlots[idx].file = file;
-                          if (file && !newSlots[idx].name) newSlots[idx].name = file.name;
-                          setMultiUploadSlots(newSlots);
-                        }}
-                      />
-                      <label
-                        htmlFor={`multi-file-${idx}`}
-                        className={`flex-1 text-center py-2 rounded-lg border text-[10px] font-bold cursor-pointer transition-all ${
-                          slot.file 
-                            ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-500' 
-                            : 'bg-slate-200/50 border-slate-300 text-slate-600'
-                        }`}
-                      >
-                        {slot.file ? '✅ Archivo Seleccionado' : '📁 Seleccionar Archivo'}
-                      </label>
-                      {slot.file && (
-                        <button
-                          onClick={() => {
-                            const newSlots = [...multiUploadSlots];
-                            newSlots[idx].file = null;
-                            setMultiUploadSlots(newSlots);
-                          }}
-                          className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {slot.file && (
-                    <div className="mt-1 text-[9px] text-slate-400 truncate">
-                      Archivo: {slot.file.name}
-                    </div>
-                  )}
-                  {matchedExistingFile && (
-                    <div className={`mt-2.5 flex items-center justify-between border-t border-dashed pt-2 text-[11px] ${
-                      isPremiumDarkMode ? 'border-[#374151]' : 'border-slate-200'
-                    }`}>
-                      <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                        <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>✓ Guardado en el servidor</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const existingFileName = (matchedExistingFile.path || '').split('/').pop();
-                          openPreview(existingFileName, matchedExistingFile.originalName);
-                        }}
-                        className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors ${
-                          isPremiumDarkMode ? 'bg-brand-500/20 hover:bg-brand-500/30 text-brand-400' : 'bg-brand-50 hover:bg-brand-100 text-brand-600'
-                        }`}
-                      >
-                        👁️ Ver Archivo
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              onClick={() => setIsMultiUploadOpen(false)}
-              className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleMultiUpload}
-              disabled={isSubmitting || !multiUploadSlots.some(s => s.file)}
-              className="px-6 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold disabled:opacity-50 transition-all shadow-lg shadow-brand-600/20"
-            >
-              {isSubmitting ? 'Subiendo...' : 'Subir Archivos'}
-            </button>
-          </div>
-        </div>
-      </TaskModal>
+        onSuccess={async (updatedTarea, summaryMsg) => {
+          if (updatedTarea && multiUploadTaskId) {
+            setTareas(prev => prev.map(t => t.id === multiUploadTaskId ? updatedTarea : t));
+          }
+          if (multiUploadTaskId && selectedDetailTaskId === multiUploadTaskId) {
+            await handleSelectDetailTask(multiUploadTaskId);
+          }
+          showFeedback('success', summaryMsg);
+        }}
+        onError={(msg) => showFeedback('error', msg)}
+        onPreviewFile={(fileName, originalName) => {
+          setFilesModalOpen(true);
+          openPreview(fileName, originalName);
+        }}
+      />
 
       {/* Files History Modal */}
       <TaskModal
