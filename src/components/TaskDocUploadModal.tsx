@@ -440,7 +440,7 @@ export const TaskDocUploadModal: React.FC<TaskDocUploadModalProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {LICENSE_SECTIONS.map((section) => {
               const isActive = selectedSection === section;
               const activeClass =
@@ -448,7 +448,9 @@ export const TaskDocUploadModal: React.FC<TaskDocUploadModalProps> = ({
                   ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-cyan-400/50 shadow-lg shadow-cyan-500/20'
                   : section === 'ELÉCTRICO'
                   ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white border-pink-400/50 shadow-lg shadow-pink-500/20'
-                  : 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white border-amber-400/50 shadow-lg shadow-amber-500/20';
+                  : section === 'PLANTA'
+                  ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white border-amber-400/50 shadow-lg shadow-amber-500/20'
+                  : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-400/50 shadow-lg shadow-emerald-500/20';
 
               const iconColor = isActive
                 ? 'text-white'
@@ -456,21 +458,23 @@ export const TaskDocUploadModal: React.FC<TaskDocUploadModalProps> = ({
                 ? 'text-cyan-400'
                 : section === 'ELÉCTRICO'
                 ? 'text-pink-400'
-                : 'text-amber-400';
+                : section === 'PLANTA'
+                ? 'text-amber-400'
+                : 'text-emerald-400';
 
               return (
                 <button
                   key={section}
                   type="button"
                   onClick={() => setSelectedSection(section)}
-                  className={`flex items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-xs font-extrabold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-2xl border px-2.5 py-3 text-[11px] font-extrabold transition-all cursor-pointer ${
                     isActive
                       ? activeClass
                       : 'bg-[#1F2937] border-slate-700/80 text-slate-300 hover:bg-[#263346] hover:text-white'
                   }`}
                 >
                   <Folder className={`w-4 h-4 shrink-0 ${iconColor}`} />
-                  <span>{section}</span>
+                  <span className="truncate">{section}</span>
                 </button>
               );
             })}

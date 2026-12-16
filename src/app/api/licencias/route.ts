@@ -29,19 +29,44 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, entity, code, issueDate, expiryDate, status, details, carpetaId, archivoNombre, archivoPath, archivoNombreCertificado, archivoPathCertificado, archivoNombreProtocolo, archivoPathProtocolo, archivoNombreInformeTecnico, archivoPathInformeTecnico, archivoNombreFactura, archivoPathFactura, archivoNombrePresupuesto, archivoPathPresupuesto, archivoNombreCheckList, archivoPathCheckList } = body;
+    const {
+      name,
+      entity,
+      code,
+      issueDate,
+      expiryDate,
+      status,
+      details,
+      carpetaId,
+      archivoNombre,
+      archivoPath,
+      archivoNombreCertificado,
+      archivoPathCertificado,
+      vencimientoCertificado,
+      archivoNombreProtocolo,
+      archivoPathProtocolo,
+      archivoNombreInformeTecnico,
+      archivoPathInformeTecnico,
+      archivoNombreFactura,
+      archivoPathFactura,
+      vencimientoFactura,
+      archivoNombrePresupuesto,
+      archivoPathPresupuesto,
+      archivoNombreCheckList,
+      archivoPathCheckList
+    } = body;
 
-    if (!name || !entity || !issueDate || !expiryDate) {
-      return NextResponse.json({ success: false, error: 'El nombre, entidad, fecha de emisión y vencimiento son obligatorios.' }, { status: 400 });
+    if (!name || !String(name).trim()) {
+      return NextResponse.json({ success: false, error: 'El nombre del documento o máquina es obligatorio.' }, { status: 400 });
     }
 
     const license = await db.license.create({
       data: {
-        name,
-        entity,
+        name: String(name).trim(),
+        entity: entity && String(entity).trim() ? String(entity).trim() : 'POR ESPECIFICAR',
         code: code || '',
-        issueDate,
-        expiryDate,
+        issueDate: issueDate || '',
+        expiryDate: expiryDate || '',
         status: status || 'VIGENTE',
         details: details || null,
         carpetaId: carpetaId || null,
@@ -49,12 +74,14 @@ export async function POST(request: NextRequest) {
         archivoPath: archivoPath || null,
         archivoNombreCertificado: archivoNombreCertificado || null,
         archivoPathCertificado: archivoPathCertificado || null,
+        vencimientoCertificado: vencimientoCertificado || null,
         archivoNombreProtocolo: archivoNombreProtocolo || null,
         archivoPathProtocolo: archivoPathProtocolo || null,
         archivoNombreInformeTecnico: archivoNombreInformeTecnico || null,
         archivoPathInformeTecnico: archivoPathInformeTecnico || null,
         archivoNombreFactura: archivoNombreFactura || null,
         archivoPathFactura: archivoPathFactura || null,
+        vencimientoFactura: vencimientoFactura || null,
         archivoNombrePresupuesto: archivoNombrePresupuesto || null,
         archivoPathPresupuesto: archivoPathPresupuesto || null,
         archivoNombreCheckList: archivoNombreCheckList || null,
@@ -62,7 +89,7 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return NextResponse.json({ success: true, license });
+    return NextResponse.json({ success: true, license, data: license });
   } catch (error: any) {
     console.error('Error creating license:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

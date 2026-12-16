@@ -6,6 +6,7 @@ import { SEDE_OPTIONS, SedeKey, normalizeSede, formatSedeName } from '@/config/s
 import MtoTopNavbar from '@/components/MtoTopNavbar';
 import MtoSidebar from '@/components/MtoSidebar';
 import MtoLoadingScreen from '@/components/MtoLoadingScreen';
+import { LocalPermitModal } from '@/components/LocalPermitModal';
 import {
   Plus,
   Trash2,
@@ -26,7 +27,8 @@ import {
   FileText,
   Eye,
   ArrowLeft,
-  ChevronRight
+  ChevronRight,
+  Building2
 } from 'lucide-react';
 
 interface License {
@@ -99,7 +101,7 @@ interface User {
   role: string;
 }
 
-const sectionNames = ['EQUIPOS', 'ELÉCTRICO', 'PLANTA'] as const;
+const sectionNames = ['EQUIPOS', 'ELÉCTRICO', 'PLANTA', 'PERMISOS / LOCAL'] as const;
 
 type SectionName = (typeof sectionNames)[number];
 
@@ -135,7 +137,8 @@ const sectionMachines: Record<SectionName, string[]> = {
     'COMPRESOR 10HP'
   ],
   ELÉCTRICO: [],
-  PLANTA: []
+  PLANTA: [],
+  'PERMISOS / LOCAL': []
 };
 
 const parseDetails = (details: string | null): Record<string, string> => {
@@ -192,6 +195,8 @@ export default function LicensesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMachineModalOpen, setIsMachineModalOpen] = useState(false);
   const [isDocUploadModalOpen, setIsDocUploadModalOpen] = useState(false);
+  const [isPermitModalOpen, setIsPermitModalOpen] = useState(false);
+  const [editingPermit, setEditingPermit] = useState<License | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formName, setFormName] = useState('');
@@ -302,10 +307,14 @@ export default function LicensesPage() {
     }
   };
 
-  const fetchLicenses = async () => {
+  const fetchLicenses = async (overrideFolderId?: string) => {
     try {
       const sectionFolder = findSectionFolder();
-      const folderId = sectionFolder ? sectionFolder.id : null;
+      const folderId = overrideFolderId || (sectionFolder ? sectionFolder.id : null);
+      if (!folderId && currentSection !== 'EQUIPOS') {
+        setLicenses([]);
+        return;
+      }
       const url = `/api/licencias?carpetaId=${folderId || 'null'}`;
       const res = await fetch(url);
       const data = await res.json();
@@ -381,6 +390,16 @@ export default function LicensesPage() {
     setNewMachineSede(selectedSedeFilter !== 'TODAS' ? selectedSedeFilter : 'LIMA');
     setMachineError('');
     setIsMachineModalOpen(true);
+  };
+
+  const openCreatePermitModal = () => {
+    setEditingPermit(null);
+    setIsPermitModalOpen(true);
+  };
+
+  const openEditPermitModal = (lic: License) => {
+    setEditingPermit(lic);
+    setIsPermitModalOpen(true);
   };
 
   const handleSaveMachine = async (e: React.FormEvent) => {
@@ -787,7 +806,10 @@ export default function LicensesPage() {
   };
 
   const getDocumentState = (expiryDate: string | null) => {
-    if (!expiryDate) return { variant: 'none', label: 'Sin fecha' };
+    if (!expiryDate || !expiryDate.trim()) return { variant: 'none', label: 'Sin fecha' };
+    if (expiryDate.trim().toUpperCase() === 'INDETERMINADA') {
+      return { variant: 'indeterminate', label: 'Indeterminada' };
+    }
     const diffDays = daysUntilExpiry(expiryDate);
     if (diffDays === null) return { variant: 'none', label: 'Fecha inválida' };
     if (diffDays < 0) return { variant: 'expired', label: `Venció hace ${Math.abs(diffDays)} día${Math.abs(diffDays) === 1 ? '' : 's'}` };
@@ -801,13 +823,12 @@ export default function LicensesPage() {
 
     const docTypes: LicenseDocType[] = ['certificado', 'protocolo', 'informeTecnico', 'factura', 'presupuesto', 'checklist'];
     docTypes.forEach((docType) => {
-
       const field = docTypeFieldMap[docType];
       const name = lic[field.nameField];
       if (name) {
         const expiryField = docTypeExpiryFieldMap[docType];
         const expDate = lic[expiryField] as string | null;
-        if (expDate) {
+        if (expDate && expDate.trim().toUpperCase() !== 'INDETERMINADA') {
           if (isExpiredByDate(expDate)) {
             hasExpired = true;
           } else if (isPendingByDate(expDate)) {
@@ -816,6 +837,17 @@ export default function LicensesPage() {
         }
       }
     });
+
+    // También considerar expiryDate del registro (especialmente para PERMISOS / LOCAL)
+    if (lic.expiryDate && lic.expiryDate.trim() && lic.expiryDate.trim().toUpperCase() !== 'INDETERMINADA') {
+      if (currentSection === 'PERMISOS / LOCAL' || (!hasExpired && !hasPending && parseDetails(lic.details).tipoRegistro === 'PERMISO_LOCAL')) {
+        if (isExpiredByDate(lic.expiryDate)) {
+          hasExpired = true;
+        } else if (isPendingByDate(lic.expiryDate)) {
+          hasPending = true;
+        }
+      }
+    }
 
     return { hasExpired, hasPending };
   };
@@ -827,11 +859,16 @@ export default function LicensesPage() {
     return !status.hasExpired && status.hasPending;
   }).length;
 
-  const filteredLicenses = licenses.filter((l) =>
-    l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.entity.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (l.code && l.code.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filteredLicenses = licenses.filter((l) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      (l.name || '').toLowerCase().includes(q) ||
+      (l.entity || '').toLowerCase().includes(q) ||
+      (l.code || '').toLowerCase().includes(q) ||
+      (l.details || '').toLowerCase().includes(q)
+    );
+  });
 
   const normalizeMachineName = (name: string) =>
     name.toUpperCase().replace(/\s+/g, ' ').trim();
@@ -896,7 +933,7 @@ export default function LicensesPage() {
         onSedeChange={(val) => setSelectedSedeFilter(val)}
         searchTerm={searchQuery}
         onSearchChange={(val) => setSearchQuery(val)}
-        onOpenCreateTask={openCreateMachineModal}
+        onOpenCreateTask={currentSection === 'PERMISOS / LOCAL' ? openCreatePermitModal : openCreateMachineModal}
         onLogout={handleLogout}
         mobileMenuOpen={mobileSidebarOpen}
         onToggleMobileMenu={() => setMobileSidebarOpen(!mobileSidebarOpen)}
@@ -924,13 +961,23 @@ export default function LicensesPage() {
 
           {user?.role !== 'VIEWER' && (
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={openCreateMachineModal}
-                className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all text-xs cursor-pointer border border-blue-400/30"
-              >
-                <FolderPlus className="w-4.5 h-4.5" />
-                <span>Crear Máquina</span>
-              </button>
+              {currentSection === 'PERMISOS / LOCAL' ? (
+                <button
+                  onClick={openCreatePermitModal}
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 hover:from-emerald-500 hover:to-cyan-400 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all text-xs cursor-pointer border border-emerald-400/30"
+                >
+                  <Building2 className="w-4.5 h-4.5" />
+                  <span>Nuevo Permiso / Documento</span>
+                </button>
+              ) : (
+                <button
+                  onClick={openCreateMachineModal}
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all text-xs cursor-pointer border border-blue-400/30"
+                >
+                  <FolderPlus className="w-4.5 h-4.5" />
+                  <span>Crear Máquina</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -982,24 +1029,32 @@ export default function LicensesPage() {
                 ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-cyan-500/20 border-cyan-400/40'
                 : section === 'ELÉCTRICO'
                   ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-lg shadow-pink-500/20 border-pink-400/40'
-                  : 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white shadow-lg shadow-amber-500/20 border-amber-400/40';
+                  : section === 'PLANTA'
+                    ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white shadow-lg shadow-amber-500/20 border-amber-400/40'
+                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/20 border-emerald-400/40';
 
               const iconColor = isActive
                 ? 'text-white'
                 : section === 'EQUIPOS'
-                  ? 'text-slate-900'
+                  ? 'text-cyan-400'
                   : section === 'ELÉCTRICO'
                     ? 'text-pink-500'
-                    : 'text-amber-500';
+                    : section === 'PLANTA'
+                      ? 'text-amber-500'
+                      : 'text-emerald-400';
 
               return (
                 <button
                   key={section}
                   type="button"
                   onClick={() => setCurrentSection(section)}
-                  className={`flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${isActive ? activeStyle : `${inactiveStyle} hover:bg-opacity-90`}`}
+                  className={`flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition cursor-pointer ${isActive ? activeStyle : `${inactiveStyle} hover:bg-opacity-90`}`}
                 >
-                  <Folder className={`w-5 h-5 ${iconColor}`} />
+                  {section === 'PERMISOS / LOCAL' ? (
+                    <Building2 className={`w-5 h-5 ${iconColor}`} />
+                  ) : (
+                    <Folder className={`w-5 h-5 ${iconColor}`} />
+                  )}
                   <span>{section}</span>
                 </button>
               );
@@ -1022,6 +1077,245 @@ export default function LicensesPage() {
 
         <div className="bg-[#111827] rounded-2xl border border-[#374151] overflow-hidden shadow-xl w-full max-w-none">
           <div className="overflow-x-auto">
+            {currentSection === 'PERMISOS / LOCAL' ? (
+              <table className="w-full min-w-[1050px] text-left border-collapse text-sm">
+                <thead className="bg-[#1F2937] text-white shadow-sm">
+                  <tr className="text-[10px] tracking-[0.2em] uppercase font-bold border-b border-[#374151]">
+                    <th className="p-4 text-center border-r border-white/5 w-12">N°</th>
+                    <th className="p-4 border-r border-white/5">DOCUMENTO / PERMISO</th>
+                    <th className="p-4 border-r border-white/5">ENTIDAD</th>
+                    <th className="p-4 text-center border-r border-white/5">N° / CÓDIGO</th>
+                    <th className="p-4 text-center border-r border-white/5">SEDE</th>
+                    <th className="p-4 text-center border-r border-white/5">EMISIÓN</th>
+                    <th className="p-4 text-center border-r border-white/5">VENCIMIENTO / ESTADO</th>
+                    <th className="p-4 text-center border-r border-white/5">DOCUMENTO (PDF)</th>
+                    <th className="p-4 text-center border-r border-white/5">FACTURA / PAGO</th>
+                    <th className="p-4 text-center w-32">ACCIONES</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {displayRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="p-12 text-center text-slate-400">
+                        <div className="flex flex-col items-center gap-3">
+                          <Building2 className="w-8 h-8 text-emerald-400/70" />
+                          <p className="text-sm font-medium text-slate-300">
+                            No hay permisos ni documentos de local registrados para el filtro actual.
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Registra certificados ITSE, licencias municipales, fumigación, extintores o documentos de cochera.
+                          </p>
+                          {user?.role !== 'VIEWER' && (
+                            <button
+                              type="button"
+                              onClick={openCreatePermitModal}
+                              className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                            >
+                              <Plus className="w-4 h-4" />
+                              <span>Registrar Primer Permiso</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    displayRows.map((row, index) => {
+                      if (!row.license) return null;
+                      const lic = row.license;
+                      const details = parseDetails(lic.details);
+                      const sedeKey = getRowSede(row);
+                      const sedeBadgeStyle =
+                        sedeKey === 'TRUJILLO'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                          : sedeKey === 'COCHERA'
+                          ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                          : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30';
+
+                      const effectiveExpiry = lic.expiryDate || lic.vencimientoCertificado || null;
+                      const permitState = getDocumentState(effectiveExpiry);
+                      const permitStateStyles: Record<string, string> = {
+                        active: 'bg-sky-500/10 text-sky-400 border-sky-500/25',
+                        indeterminate: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
+                        dueSoon: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
+                        expired: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
+                        none: 'bg-slate-800/40 text-slate-400 border-slate-700/50',
+                      };
+
+                      const docName = lic.archivoNombreCertificado;
+                      const facturaName = lic.archivoNombreFactura;
+
+                      return (
+                        <tr key={lic.id} className="hover:bg-[#1F2937]/40 transition-colors">
+                          <td className="p-4 text-center align-top font-mono text-slate-400 text-xs">{index + 1}</td>
+                          <td className="p-4 text-left align-top">
+                            <div className="font-bold text-slate-100 text-xs">{lic.name || '-'}</div>
+                            {details.direccion && (
+                              <div className="text-[11px] text-slate-400 mt-0.5">{details.direccion}</div>
+                            )}
+                            {details.titular && (
+                              <div className="text-[10px] text-slate-500 mt-0.5">{details.titular}</div>
+                            )}
+                          </td>
+                          <td className="p-4 text-left align-top text-xs text-slate-200 font-medium">
+                            {lic.entity && lic.entity !== 'POR ESPECIFICAR' ? lic.entity : <span className="text-slate-500">-</span>}
+                          </td>
+                          <td className="p-4 text-center align-top text-xs">
+                            {lic.code && lic.code !== 'S/N' ? (
+                              <span className="inline-flex px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-cyan-300 font-mono font-bold text-[11px]">
+                                {lic.code}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">-</span>
+                            )}
+                          </td>
+                          <td className="p-4 text-center align-top text-xs">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase border ${sedeBadgeStyle}`}>
+                              {sedeKey}
+                            </span>
+                          </td>
+                          <td className="p-4 text-center align-top text-xs text-slate-300 font-medium">
+                            {lic.issueDate || <span className="text-slate-500">-</span>}
+                          </td>
+                          <td className="p-4 text-center align-top">
+                            <div className="space-y-1.5">
+                              <div className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${permitStateStyles[permitState.variant] || permitStateStyles.none}`}>
+                                {permitState.variant === 'active' && <span className="w-2 h-2 rounded-full bg-sky-400" />}
+                                {permitState.variant === 'indeterminate' && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
+                                {permitState.variant === 'dueSoon' && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+                                {permitState.variant === 'expired' && <span className="w-2 h-2 rounded-full bg-rose-500" />}
+                                <span>{permitState.label}</span>
+                              </div>
+                              {effectiveExpiry && effectiveExpiry.toUpperCase() !== 'INDETERMINADA' && (
+                                <p className="text-[11px] font-medium text-slate-400">{effectiveExpiry}</p>
+                              )}
+                            </div>
+                          </td>
+                          {/* Documento principal (certificado) */}
+                          <td className="p-4 text-center align-top">
+                            <div className="space-y-1.5">
+                              {docName ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openFilePreview(lic.id, docName, 'certificado')}
+                                    className="inline-flex items-center justify-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold bg-[#1F2937] hover:bg-[#263346] px-2.5 py-1 rounded-xl border border-slate-700/80 transition cursor-pointer"
+                                    title={docName}
+                                  >
+                                    <FileText className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                    <span className="truncate max-w-[7.5rem]">{docName}</span>
+                                  </button>
+                                  {user?.role !== 'VIEWER' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteFile(lic.id, 'certificado')}
+                                      className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                      title="Eliminar documento"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="block text-[11px] text-slate-500">Sin archivo</span>
+                              )}
+                              {user?.role !== 'VIEWER' && (
+                                <button
+                                  type="button"
+                                  onClick={() => openDocUploadModal(lic.id, 'certificado', effectiveExpiry || '')}
+                                  className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer"
+                                >
+                                  {docName ? 'Reemplazar' : 'Subir PDF'}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          {/* Factura / Comprobante */}
+                          <td className="p-4 text-center align-top">
+                            <div className="space-y-1.5">
+                              {facturaName ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openFilePreview(lic.id, facturaName, 'factura')}
+                                    className="inline-flex items-center justify-center gap-1.5 text-[11px] text-amber-300 hover:text-amber-200 font-semibold bg-[#1F2937] hover:bg-[#263346] px-2.5 py-1 rounded-xl border border-slate-700/80 transition cursor-pointer"
+                                    title={facturaName}
+                                  >
+                                    <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                    <span className="truncate max-w-[7rem]">{facturaName}</span>
+                                  </button>
+                                  {user?.role !== 'VIEWER' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteFile(lic.id, 'factura')}
+                                      className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                      title="Eliminar comprobante"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="block text-[11px] text-slate-500">Sin archivo</span>
+                              )}
+                              {user?.role !== 'VIEWER' && (
+                                <button
+                                  type="button"
+                                  onClick={() => openDocUploadModal(lic.id, 'factura', '')}
+                                  className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer"
+                                >
+                                  {facturaName ? 'Reemplazar' : 'Subir'}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          {/* Acciones */}
+                          <td className="p-4 text-center align-top">
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openDetailsModalForMachine(lic.name, lic)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-colors cursor-pointer"
+                                title="Ver detalle"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                              {user?.role !== 'VIEWER' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditPermitModal(lic)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                    title="Editar permiso"
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (confirm(`¿Está seguro de eliminar el permiso "${lic.name}"?`)) {
+                                        fetch(`/api/licencias/${lic.id}`, { method: 'DELETE' })
+                                          .then((res) => res.json())
+                                          .then((data) => {
+                                            if (data.success) fetchLicenses();
+                                          });
+                                      }
+                                    }}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                    title="Eliminar"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            ) : (
             <table className="w-full min-w-[1100px] text-left border-collapse text-sm">
               <thead className="bg-[#1F2937] text-white shadow-sm">
                 <tr className="text-[10px] tracking-[0.24em] uppercase font-bold border-b border-[#374151]">
@@ -1238,6 +1532,7 @@ export default function LicensesPage() {
                 )}
               </tbody>
             </table>
+            )}
           </div>
         </div>
       </main>
@@ -1517,18 +1812,31 @@ export default function LicensesPage() {
             <div className="grid grid-cols-2 gap-3 text-sm pb-4 max-h-[50vh] overflow-y-auto pr-1">
               {(() => {
                 const details = parseDetails(detailsModalLicense.details);
+                const isLocalPermit = currentSection === 'PERMISOS / LOCAL' || details.tipoRegistro === 'PERMISO_LOCAL';
                 const inferredSede = detailsModalLicense.name.toUpperCase().includes('TRUJILLO') ? 'Trujillo' : detailsModalLicense.name.toUpperCase().includes('COCHERA') ? 'Cochera' : 'Lima';
-                const items = [
-                  { label: 'Equipo', value: details.equipo || detailsModalLicense.name },
-                  { label: 'Marca', value: details.marca },
-                  { label: 'Modelo', value: details.modelo },
-                  { label: 'Serie / Identificación', value: details.serie },
-                  { label: 'Capacidad', value: details.capacidad },
-                  { label: 'Estado', value: details.estado || 'OPERATIVO' },
-                  { label: 'Sede', value: formatSedeName(details.sede) !== 'Todas' ? formatSedeName(details.sede) : inferredSede },
-                  { label: 'Procesos', value: details.procesos },
-                  { label: 'Garantía', value: details.garantia }
-                ];
+                const items = isLocalPermit
+                  ? [
+                      { label: 'Documento / Permiso', value: detailsModalLicense.name },
+                      { label: 'Entidad Emisora', value: detailsModalLicense.entity !== 'POR ESPECIFICAR' ? detailsModalLicense.entity : '' },
+                      { label: 'N° / Código', value: detailsModalLicense.code !== 'S/N' ? detailsModalLicense.code || '' : '' },
+                      { label: 'Sede', value: formatSedeName(details.sede) !== 'Todas' ? formatSedeName(details.sede) : inferredSede },
+                      { label: 'Dirección / Ubicación', value: details.direccion },
+                      { label: 'Titular / Solicitante', value: details.titular },
+                      { label: 'Fecha de Emisión', value: detailsModalLicense.issueDate },
+                      { label: 'Fecha de Vencimiento', value: detailsModalLicense.expiryDate || detailsModalLicense.vencimientoCertificado || '' },
+                      { label: 'Observaciones', value: details.notas }
+                    ]
+                  : [
+                      { label: 'Equipo', value: details.equipo || detailsModalLicense.name },
+                      { label: 'Marca', value: details.marca },
+                      { label: 'Modelo', value: details.modelo },
+                      { label: 'Serie / Identificación', value: details.serie },
+                      { label: 'Capacidad', value: details.capacidad },
+                      { label: 'Estado', value: details.estado || 'OPERATIVO' },
+                      { label: 'Sede', value: formatSedeName(details.sede) !== 'Todas' ? formatSedeName(details.sede) : inferredSede },
+                      { label: 'Procesos', value: details.procesos },
+                      { label: 'Garantía', value: details.garantia }
+                    ];
                 return items.map((item) => (
                   <div key={item.label} className="bg-[#1F2937] p-3 rounded-xl border border-slate-700/60">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{item.label}</span>
@@ -1619,7 +1927,11 @@ export default function LicensesPage() {
                   type="button"
                   onClick={() => {
                     setIsDetailsModalOpen(false);
-                    openEditModal(detailsModalLicense);
+                    if (currentSection === 'PERMISOS / LOCAL' || parseDetails(detailsModalLicense.details).tipoRegistro === 'PERMISO_LOCAL') {
+                      openEditPermitModal(detailsModalLicense);
+                    } else {
+                      openEditModal(detailsModalLicense);
+                    }
                   }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
                 >
@@ -1639,6 +1951,21 @@ export default function LicensesPage() {
         </div>
       )}
 
+      <LocalPermitModal
+        isOpen={isPermitModalOpen}
+        editingLicense={editingPermit}
+        defaultSede={selectedSedeFilter}
+        ensureSectionFolderId={ensureSectionFolderId}
+        onClose={() => {
+          setIsPermitModalOpen(false);
+          setEditingPermit(null);
+        }}
+        onSaved={async (folderId) => {
+          await fetchCarpetas();
+          await fetchLicenses(folderId);
+        }}
+      />
+
       {isPreviewOpen && previewUrl && (
         <div className="fixed inset-0 z-50 bg-[#1F2937]/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl overflow-hidden shadow-2xl max-w-5xl w-full max-h-[90vh]">
@@ -1657,9 +1984,9 @@ export default function LicensesPage() {
               </button>
             </div>
             <div className="bg-[#111827] text-white min-h-[60vh]">
-              {previewExt === '.pdf' ? (
+              {(previewExt === '.pdf' || previewExt === 'pdf') ? (
                 <iframe src={previewUrl} className="w-full h-[70vh]" title="Vista previa PDF" />
-              ) : (previewExt === '.jpg' || previewExt === '.jpeg' || previewExt === '.png' || previewExt === '.gif') ? (
+              ) : (previewExt === '.jpg' || previewExt === 'jpg' || previewExt === '.jpeg' || previewExt === 'jpeg' || previewExt === '.png' || previewExt === 'png' || previewExt === '.gif' || previewExt === 'gif') ? (
                 <img src={previewUrl} alt={previewName || 'Archivo'} className="w-full h-[70vh] object-contain bg-[#111827]" />
               ) : (
                 <div className="p-8 text-center text-slate-200">

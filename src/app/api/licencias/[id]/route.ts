@@ -10,33 +10,60 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, entity, code, issueDate, expiryDate, status, details, carpetaId, archivoNombre, archivoPath, archivoNombreCertificado, archivoPathCertificado, archivoNombreProtocolo, archivoPathProtocolo, archivoNombreInformeTecnico, archivoPathInformeTecnico, archivoNombreFactura, archivoPathFactura, archivoNombrePresupuesto, archivoPathPresupuesto, archivoNombreCheckList, archivoPathCheckList } = body;
+    const {
+      name,
+      entity,
+      code,
+      issueDate,
+      expiryDate,
+      status,
+      details,
+      carpetaId,
+      archivoNombre,
+      archivoPath,
+      archivoNombreCertificado,
+      archivoPathCertificado,
+      vencimientoCertificado,
+      archivoNombreProtocolo,
+      archivoPathProtocolo,
+      archivoNombreInformeTecnico,
+      archivoPathInformeTecnico,
+      archivoNombreFactura,
+      archivoPathFactura,
+      vencimientoFactura,
+      archivoNombrePresupuesto,
+      archivoPathPresupuesto,
+      archivoNombreCheckList,
+      archivoPathCheckList
+    } = body;
 
-    if (!name || !entity || !issueDate || !expiryDate) {
-      return NextResponse.json({ success: false, error: 'El nombre, entidad, fecha de emisión y vencimiento son obligatorios.' }, { status: 400 });
+    if (!name || !String(name).trim()) {
+      return NextResponse.json({ success: false, error: 'El nombre del documento o máquina es obligatorio.' }, { status: 400 });
     }
 
     const license = await db.license.update({
       where: { id },
       data: {
-        name,
-        entity,
-        code: code || '',
-        issueDate,
-        expiryDate,
-        status: status || 'VIGENTE',
+        name: String(name).trim(),
+        entity: entity !== undefined ? (String(entity).trim() || 'POR ESPECIFICAR') : undefined,
+        code: code !== undefined ? code : undefined,
+        issueDate: issueDate !== undefined ? issueDate : undefined,
+        expiryDate: expiryDate !== undefined ? expiryDate : undefined,
+        status: status !== undefined ? status : undefined,
         carpetaId: carpetaId !== undefined ? (carpetaId === '' ? null : carpetaId) : undefined,
         details: details !== undefined ? details : undefined,
         archivoNombre: archivoNombre !== undefined ? archivoNombre : undefined,
         archivoPath: archivoPath !== undefined ? archivoPath : undefined,
         archivoNombreCertificado: archivoNombreCertificado !== undefined ? archivoNombreCertificado : undefined,
         archivoPathCertificado: archivoPathCertificado !== undefined ? archivoPathCertificado : undefined,
+        vencimientoCertificado: vencimientoCertificado !== undefined ? vencimientoCertificado : undefined,
         archivoNombreProtocolo: archivoNombreProtocolo !== undefined ? archivoNombreProtocolo : undefined,
         archivoPathProtocolo: archivoPathProtocolo !== undefined ? archivoPathProtocolo : undefined,
         archivoNombreInformeTecnico: archivoNombreInformeTecnico !== undefined ? archivoNombreInformeTecnico : undefined,
         archivoPathInformeTecnico: archivoPathInformeTecnico !== undefined ? archivoPathInformeTecnico : undefined,
         archivoNombreFactura: archivoNombreFactura !== undefined ? archivoNombreFactura : undefined,
         archivoPathFactura: archivoPathFactura !== undefined ? archivoPathFactura : undefined,
+        vencimientoFactura: vencimientoFactura !== undefined ? vencimientoFactura : undefined,
         archivoNombrePresupuesto: archivoNombrePresupuesto !== undefined ? archivoNombrePresupuesto : undefined,
         archivoPathPresupuesto: archivoPathPresupuesto !== undefined ? archivoPathPresupuesto : undefined,
         archivoNombreCheckList: archivoNombreCheckList !== undefined ? archivoNombreCheckList : undefined,

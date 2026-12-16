@@ -1,4 +1,4 @@
-export const LICENSE_SECTIONS = ['EQUIPOS', 'ELÉCTRICO', 'PLANTA'] as const;
+export const LICENSE_SECTIONS = ['EQUIPOS', 'ELÉCTRICO', 'PLANTA', 'PERMISOS / LOCAL'] as const;
 export type LicenseSectionName = (typeof LICENSE_SECTIONS)[number];
 
 export const TASK_SYNC_DOC_TYPES = [
@@ -139,6 +139,16 @@ export function inferSectionFromTask(equipo?: string | null): LicenseSectionName
   const norm = normalizeFolderKey(equipo || '');
   if (!norm) return 'EQUIPOS';
   if (
+    norm.includes('COCHERA') ||
+    norm.includes('ITSE') ||
+    norm.includes('MUNICIPAL') ||
+    norm.includes('LICENCIA') ||
+    norm.includes('PERMISO') ||
+    norm.includes('LOCAL')
+  ) {
+    return 'PERMISOS / LOCAL';
+  }
+  if (
     norm.includes('ELECTR') ||
     norm.includes('TABLERO') ||
     norm.includes('POZO A TIERRA') ||
@@ -153,8 +163,7 @@ export function inferSectionFromTask(equipo?: string | null): LicenseSectionName
     norm.includes('PLANTA') ||
     norm.includes('CISTERNA') ||
     norm.includes('RESERVORIO') ||
-    norm.includes('INFRAESTRUCTURA') ||
-    norm.includes('LOCAL')
+    norm.includes('INFRAESTRUCTURA')
   ) {
     return 'PLANTA';
   }
