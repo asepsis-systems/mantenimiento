@@ -216,6 +216,7 @@ export default function LicensesPage() {
   const [machineError, setMachineError] = useState('');
 
   const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadExpiryDate, setUploadExpiryDate] = useState<string>('');
   const [currentDocUploadLicenseId, setCurrentDocUploadLicenseId] = useState<string | null>(null);
   const [currentDocUploadType, setCurrentDocUploadType] = useState<LicenseDocType>('certificado');
 
@@ -779,11 +780,20 @@ export default function LicensesPage() {
   };
 
   const openDocUploadModal = (licenseId: string, docType: LicenseDocType, expiryDate = '') => {
-    const license = licenses.find((lic) => lic.id === licenseId);
-
     setCurrentDocUploadLicenseId(licenseId);
     setCurrentDocUploadType(docType);
     setUploadFile(null);
+    let iso = '';
+    const trimmed = (expiryDate || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      iso = trimmed.substring(0, 10);
+    } else if (trimmed.includes('/')) {
+      const parts = trimmed.split('/');
+      if (parts.length === 3 && parts[2].length === 4) {
+        iso = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
+    }
+    setUploadExpiryDate(iso);
     setIsDocUploadModalOpen(true);
   };
 
@@ -791,6 +801,7 @@ export default function LicensesPage() {
     setCurrentDocUploadLicenseId(null);
     setCurrentDocUploadType('certificado');
     setUploadFile(null);
+    setUploadExpiryDate('');
     setIsDocUploadModalOpen(false);
   };
 
@@ -798,32 +809,55 @@ export default function LicensesPage() {
     e.preventDefault();
     if (!currentDocUploadLicenseId) return;
     
-    // If not editing, or editing but no file exists and no file is selected, return
-    const isEditing = !!currentDocUploadLicenseId;
-    const hasExistingFile = isEditing && !!(licenses.find(l => l.id === currentDocUploadLicenseId)?.[docTypeFieldMap[currentDocUploadType].nameField]);
-    
+    const hasExistingFile = !!(licenses.find(l => l.id === currentDocUploadLicenseId)?.[docTypeFieldMap[currentDocUploadType].nameField]);
     if (!uploadFile && !hasExistingFile) return;
 
     setActionLoading(true);
-    const formData = new FormData();
-    if (uploadFile) {
-      formData.append('file', uploadFile);
-    }
-    formData.append('docType', currentDocUploadType);
-    formData.append('id', currentDocUploadLicenseId);
+    const formattedExpiry = uploadExpiryDate
+      ? (() => {
+          const p = uploadExpiryDate.split('-');
+          return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : uploadExpiryDate;
+        })()
+      : '';
 
     try {
-      const res = await fetch('/api/licencias/upload', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        closeDocUploadModal();
-        await fetchLicenses();
-      } else {
-        alert(data.error || 'Error al subir documento');
+      if (uploadFile) {
+        const formData = new FormData();
+        formData.append('file', uploadFile);
+        formData.append('docType', currentDocUploadType);
+        formData.append('id', currentDocUploadLicenseId);
+        if (formattedExpiry) {
+          formData.append('expiryDate', formattedExpiry);
+        }
+
+        const res = await fetch('/api/licencias/upload', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          alert(data.error || 'Error al subir documento');
+          return;
+        }
       }
+
+      // Guardar o limpiar la fecha de vencimiento del documento en BD
+      const expiryField = docTypeExpiryFieldMap[currentDocUploadType];
+      const putRes = await fetch(`/api/licencias/${currentDocUploadLicenseId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          [expiryField]: formattedExpiry || null
+        })
+      });
+      const putData = await putRes.json();
+      if (!putRes.ok || !putData.success) {
+        alert(putData.error || 'Error al actualizar la fecha de vencimiento');
+        return;
+      }
+
+      closeDocUploadModal();
+      await fetchLicenses();
     } catch (err) {
       alert('Error de red al subir documento');
     } finally {
@@ -1434,21 +1468,24 @@ export default function LicensesPage() {
                 </tbody>
               </table>
             ) : (
-            <table className="w-full min-w-[780px] text-left border-collapse text-sm">
+            <table className="w-full min-w-[980px] text-left border-collapse text-sm">
               <thead className="bg-[#1F2937] text-white shadow-sm">
                 <tr className="text-[10px] tracking-[0.22em] uppercase font-bold border-b border-[#374151]">
                   <th className="p-4 text-center border-r border-white/5 w-14">N°</th>
                   <th className="p-4 border-r border-white/5">NOMBRE/MAQUINA</th>
                   <th className="p-4 text-center border-r border-white/5 w-28">SEDE</th>
                   <th className="p-4 text-center border-r border-white/5 w-28">DETALLES</th>
-                  <th className="p-4 border-r border-white/5">DOCUMENTO</th>
-                  <th className="p-4 text-center w-40">ACCIONES</th>
+                  <th className="p-4 text-center border-r border-white/5">CERTIFICADO</th>
+                  <th className="p-4 text-center border-r border-white/5">PROTOCOLO</th>
+                  <th className="p-4 text-center border-r border-white/5">INFORME TÉCNICO</th>
+                  <th className="p-4 text-center border-r border-white/5">FACTURA</th>
+                  <th className="p-4 text-center w-36">ACCIONES</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
                 {displayRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-12 text-center text-slate-400">
+                    <td colSpan={9} className="p-12 text-center text-slate-400">
                       No hay máquinas ni licencias registradas en esta sección. Usa el botón "Crear Máquina" para comenzar.
                     </td>
                   </tr>
@@ -1464,33 +1501,46 @@ export default function LicensesPage() {
                     if (!row.license) {
                       return (
                         <tr key={`placeholder-${row.machineName}`} className="hover:bg-[#1F2937]/40 transition-colors">
-                          <td className="p-4 text-center align-middle font-mono text-slate-400 text-xs">{index + 1}</td>
-                          <td className="p-4 text-left align-middle font-semibold text-slate-100 text-xs">{row.machineName}</td>
-                          <td className="p-4 text-center align-middle text-xs">
+                          <td className="p-4 text-center align-top font-mono text-slate-400 text-xs">{index + 1}</td>
+                          <td className="p-4 text-left align-top font-semibold text-slate-100 text-xs">{row.machineName}</td>
+                          <td className="p-4 text-center align-top text-xs">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase border ${sedeBadgeStyle}`}>
                               {rowSede}
                             </span>
                           </td>
-                          <td className="p-4 text-center align-middle text-slate-300 text-xs">
+                          <td className="p-4 text-center align-top text-slate-300 text-xs">
                             <button
                               type="button"
                               onClick={() => openDetailsModalForMachine(row.machineName)}
                               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#1F2937] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#263346] hover:text-cyan-300 transition cursor-pointer shadow-xs"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              Ficha
+                              Ver
                             </button>
                           </td>
-                          <td className="p-4 text-left align-middle">
-                            <span className="text-[11px] text-slate-500 italic">Sin documentos cargados</span>
-                          </td>
-                          <td className="p-4 text-center align-middle">
+                          {CORE_DOC_TYPES.map((docType) => (
+                            <td key={docType} className="p-4 text-center align-top">
+                              <div className="space-y-2">
+                                <span className="block text-[11px] text-slate-400">Sin archivo</span>
+                                {user?.role !== 'VIEWER' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUploadForPlaceholder(row.machineName, docType)}
+                                    className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer shadow-xs"
+                                  >
+                                    Subir
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          ))}
+                          <td className="p-4 text-center align-top">
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => openDocumentsModal(row.machineName, rowSede)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-[11px] font-bold text-cyan-300 transition cursor-pointer"
-                                title="Ver y gestionar los 4 documentos"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 transition cursor-pointer"
+                                title="Ver los 4 documentos y editar vencimientos"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>Ver</span>
@@ -1516,7 +1566,6 @@ export default function LicensesPage() {
                     }
 
                     const lic = row.license;
-                    const docInfo = getPrimaryVisibleDoc(lic);
                     const stateStyles: Record<string, string> = {
                       active: 'bg-sky-500/10 text-sky-400 border-sky-500/25',
                       dueSoon: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
@@ -1525,79 +1574,88 @@ export default function LicensesPage() {
 
                     return (
                       <tr key={lic.id} className="hover:bg-[#1F2937]/40 transition-colors">
-                        <td className="p-4 text-center align-middle font-mono text-slate-400 text-xs">{index + 1}</td>
-                        <td className="p-4 text-left align-middle font-semibold text-slate-100 text-xs">{lic.name || '-'}</td>
-                        <td className="p-4 text-center align-middle text-xs">
+                        <td className="p-4 text-center align-top font-mono text-slate-400 text-xs">{index + 1}</td>
+                        <td className="p-4 text-left align-top font-semibold text-slate-100 text-xs">{lic.name || '-'}</td>
+                        <td className="p-4 text-center align-top text-xs">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase border ${sedeBadgeStyle}`}>
                             {rowSede}
                           </span>
                         </td>
-                        <td className="p-4 text-center align-middle text-slate-300 text-xs">
+                        <td className="p-4 text-center align-top text-slate-300 text-xs">
                           <button
                             type="button"
                             onClick={() => openDetailsModalForMachine(lic.name, lic)}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#1F2937] px-3 py-1.5 text-[11px] font-semibold text-cyan-400 hover:bg-[#263346] hover:text-cyan-300 transition cursor-pointer shadow-xs"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            Ficha
+                            Ver
                           </button>
                         </td>
-                        <td className="p-4 text-left align-middle">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {docInfo.primary ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => openFilePreview(lic.id, docInfo.primary!.name, docInfo.primary!.docType)}
-                                  className="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 hover:text-cyan-200 font-semibold bg-[#1F2937] hover:bg-[#263346] px-2.5 py-1.5 rounded-xl border border-slate-700/80 transition cursor-pointer shadow-xs max-w-[230px]"
-                                  title={`${docInfo.primary.label}: ${docInfo.primary.name}`}
-                                >
-                                  <FileText className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                                  <span className="truncate">{docInfo.primary.name}</span>
-                                </button>
-                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70 text-slate-400">
-                                  {docInfo.primary.label}
-                                </span>
-                                {docInfo.extraCount > 0 && (
+                        {CORE_DOC_TYPES.map((docType) => {
+                          const field = docTypeFieldMap[docType];
+                          const name = lic[field.nameField] as string | null;
+                          const expiryField = docTypeExpiryFieldMap[docType];
+                          const specificExpiryDate = lic[expiryField] as string | null;
+                          const documentState = getDocumentState(specificExpiryDate);
+
+                          return (
+                            <td key={docType} className="p-4 text-center align-top">
+                              <div className="space-y-2">
+                                {documentState && specificExpiryDate && (
+                                  <>
+                                    <div className={`inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${stateStyles[documentState.variant] || stateStyles.active}`}>
+                                      {documentState.variant === 'active' && <span className="w-2 h-2 rounded-full bg-sky-400" />}
+                                      {documentState.variant === 'dueSoon' && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+                                      {documentState.variant === 'expired' && <span className="w-2 h-2 rounded-full bg-rose-500" />}
+                                      <span>{documentState.label}</span>
+                                    </div>
+                                    <p className="text-[10px] uppercase tracking-[0.12em] text-slate-400">{specificExpiryDate}</p>
+                                  </>
+                                )}
+                                {name ? (
+                                  <div className="flex items-center justify-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => openFilePreview(lic.id, name, docType)}
+                                      className="inline-flex items-center justify-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 font-medium bg-[#1F2937] hover:bg-[#263346] px-2.5 py-1 rounded-xl border border-slate-700/80 transition shadow-xs cursor-pointer"
+                                      title={name}
+                                    >
+                                      <FileText className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                      <span className="truncate max-w-[7rem]">{name}</span>
+                                    </button>
+                                    {user?.role !== 'VIEWER' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteFile(lic.id, docType)}
+                                        className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all duration-200 cursor-pointer"
+                                        title="Eliminar archivo"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="block text-[11px] text-slate-400">Sin archivo</span>
+                                )}
+                                {user?.role !== 'VIEWER' && (
                                   <button
                                     type="button"
-                                    onClick={() => openDocumentsModal(lic.name, rowSede, lic)}
-                                    className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 hover:bg-sky-500/25 transition cursor-pointer"
-                                    title="Ver los demás documentos"
+                                    onClick={() => openDocUploadModal(lic.id, docType, specificExpiryDate || '')}
+                                    className="text-[11px] text-slate-300 hover:text-white font-semibold rounded-xl px-2.5 py-1 bg-[#1F2937] hover:bg-[#263346] border border-slate-700/80 transition cursor-pointer shadow-xs"
                                   >
-                                    +{docInfo.extraCount} más
+                                    {name ? 'Editar' : 'Subir'}
                                   </button>
                                 )}
-                              </>
-                            ) : (
-                              <span className="text-[11px] text-slate-500 italic">Sin documentos cargados</span>
-                            )}
-
-                            {docInfo.urgentState && (
-                              <div className="inline-flex items-center gap-1.5">
-                                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${stateStyles[docInfo.urgentState.variant] || stateStyles.active}`}>
-                                  <span className={`w-1.5 h-1.5 rounded-full ${
-                                    docInfo.urgentState.variant === 'expired'
-                                      ? 'bg-rose-500'
-                                      : docInfo.urgentState.variant === 'dueSoon'
-                                      ? 'bg-amber-400'
-                                      : 'bg-sky-400'
-                                  }`} />
-                                  <span>{docInfo.urgentState.label}</span>
-                                </span>
-                                <span className="text-[10px] font-medium text-slate-400">
-                                  {docInfo.urgentState.date}
-                                </span>
                               </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-4 text-center align-middle">
+                            </td>
+                          );
+                        })}
+                        <td className="p-4 text-center align-top">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => openDocumentsModal(lic.name, rowSede, lic)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-[11px] font-bold text-cyan-300 transition cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 transition cursor-pointer"
                               title="Ver los 4 documentos y editar vencimientos"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -1808,6 +1866,27 @@ export default function LicensesPage() {
                   className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
                   required={!currentDocUploadLicenseId || !(licenses.find(l => l.id === currentDocUploadLicenseId)?.[docTypeFieldMap[currentDocUploadType].nameField])}
                 />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Fecha de vencimiento (Opcional)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={uploadExpiryDate}
+                    onChange={(e) => setUploadExpiryDate(e.target.value)}
+                    className="flex-1 bg-[#1F2937] border border-slate-700/80 rounded-xl py-2 px-3 text-slate-200 text-xs font-semibold focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
+                  />
+                  {uploadExpiryDate && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadExpiryDate('')}
+                      className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-slate-400 hover:text-rose-300 cursor-pointer"
+                      title="Quitar fecha"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t border-[#374151]">
                 <button
