@@ -84,7 +84,6 @@ function createInitialDocSlots(defaultExpiry: string): Record<SyncDocTypeKey, Do
     protocolo: { file: null, customName: '', expiryDate: defaultExpiry },
     informeTecnico: { file: null, customName: '', expiryDate: defaultExpiry },
     factura: { file: null, customName: '', expiryDate: '' },
-    presupuesto: { file: null, customName: '', expiryDate: '' },
   };
 }
 
@@ -531,7 +530,7 @@ export const TaskDocUploadModal: React.FC<TaskDocUploadModalProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {TASK_SYNC_DOC_TYPES.map((dt) => {
               const isSelected = activeDocType === dt.key;
               const isStaged = docSlots[dt.key].file !== null;

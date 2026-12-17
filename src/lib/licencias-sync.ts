@@ -34,14 +34,6 @@ export const TASK_SYNC_DOC_TYPES = [
     pathField: 'archivoPathFactura',
     expiryField: 'vencimientoFactura',
   },
-  {
-    key: 'presupuesto',
-    label: 'PRESUPUESTO',
-    shortLabel: 'Presupuesto',
-    nameField: 'archivoNombrePresupuesto',
-    pathField: 'archivoPathPresupuesto',
-    expiryField: 'vencimientoPresupuesto',
-  },
 ] as const;
 
 export type SyncDocTypeKey = (typeof TASK_SYNC_DOC_TYPES)[number]['key'];

@@ -97,12 +97,10 @@ export async function GET(request: NextRequest) {
         // From DB record
         const license = await db.license.findUnique({ where: { id } });
         const docTypes = [
-          { type: 'certificado', name: 'archivoNombreCertificado', path: 'archivoPathCertificado', label: 'Certificado de Operatividad' },
-          { type: 'protocolo', name: 'archivoNombreProtocolo', path: 'archivoPathProtocolo', label: 'Protocolo de Prueba' },
+          { type: 'certificado', name: 'archivoNombreCertificado', path: 'archivoPathCertificado', label: 'Certificado' },
+          { type: 'protocolo', name: 'archivoNombreProtocolo', path: 'archivoPathProtocolo', label: 'Protocolo' },
           { type: 'informeTecnico', name: 'archivoNombreInformeTecnico', path: 'archivoPathInformeTecnico', label: 'Informe Técnico' },
-          { type: 'factura', name: 'archivoNombreFactura', path: 'archivoPathFactura', label: 'Factura / Comprobante' },
-          { type: 'presupuesto', name: 'archivoNombrePresupuesto', path: 'archivoPathPresupuesto', label: 'Presupuesto' },
-          { type: 'checklist', name: 'archivoNombreCheckList', path: 'archivoPathCheckList', label: 'Checklist de Inspección' }
+          { type: 'factura', name: 'archivoNombreFactura', path: 'archivoPathFactura', label: 'Factura' }
         ];
 
         if (license) {
@@ -153,12 +151,11 @@ export async function GET(request: NextRequest) {
                 let docTypeName = 'Documento Adjunto';
                 let docType = 'documento';
                 const lower = f.toLowerCase();
+                if (lower.includes('presupuesto') || lower.includes('checklist')) continue;
                 if (lower.includes('informetecnico')) { docTypeName = 'Informe Técnico'; docType = 'informeTecnico'; }
-                else if (lower.includes('certificado')) { docTypeName = 'Certificado de Operatividad'; docType = 'certificado'; }
-                else if (lower.includes('protocolo')) { docTypeName = 'Protocolo de Prueba'; docType = 'protocolo'; }
-                else if (lower.includes('factura')) { docTypeName = 'Factura / Comprobante'; docType = 'factura'; }
-                else if (lower.includes('presupuesto')) { docTypeName = 'Presupuesto'; docType = 'presupuesto'; }
-                else if (lower.includes('checklist')) { docTypeName = 'Checklist'; docType = 'checklist'; }
+                else if (lower.includes('certificado')) { docTypeName = 'Certificado'; docType = 'certificado'; }
+                else if (lower.includes('protocolo')) { docTypeName = 'Protocolo'; docType = 'protocolo'; }
+                else if (lower.includes('factura')) { docTypeName = 'Factura'; docType = 'factura'; }
 
                 matched.push({
                   fileName: f,
